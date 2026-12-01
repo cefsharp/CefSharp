@@ -77,6 +77,9 @@ var browser = new ChromiumWebBrowser("https://www.google.com");
 
 ### Execute JavaScript
 
+The WinForms and OffScreen examples name the control `browser`. For WPF, replace
+`browser` with the XAML control name, `Browser`.
+
 ```csharp
 using CefSharp;
 

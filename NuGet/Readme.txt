@@ -35,6 +35,8 @@ Basic Usage:
     var browser = new ChromiumWebBrowser("https://www.google.com");
 
   Execute JavaScript after the initial page has loaded:
+    The WinForms and OffScreen examples name the control `browser`. For WPF, replace `browser` with the XAML control name, `Browser`.
+
     using CefSharp;
 
     var loadResponse = await browser.WaitForInitialLoadAsync();

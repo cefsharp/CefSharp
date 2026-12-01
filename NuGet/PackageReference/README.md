@@ -108,6 +108,9 @@ var browser = new ChromiumWebBrowser("https://www.google.com");
 
 ### Execute JavaScript
 
+The WinForms and OffScreen examples name the control `browser`. For WPF, replace
+`browser` with the XAML control name, `Browser`.
+
 ```csharp
 using CefSharp;
 
@@ -145,6 +148,8 @@ var settings = new CefSettings
 {
     BrowserSubprocessPath = System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName
 };
+
+Cef.Initialize(settings);
 ```
 
 See [issue #3407](https://github.com/cefsharp/CefSharp/issues/3407) and the [self-hosted subprocess guide](https://github.com/cefsharp/CefSharp/wiki/SelfHost-BrowserSubProcess).
