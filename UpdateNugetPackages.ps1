@@ -3,7 +3,7 @@
 
 param(
 	[Parameter(Position = 1)]
-	[string] $CefVersion = "156.0.32",
+	[string] $CefVersion = "158.0.7",
 	[Parameter(Position = 2)]
 	[string] $CefSharpVersion = ""
 	)
