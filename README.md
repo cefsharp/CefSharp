@@ -89,7 +89,12 @@ If you're new to `CefSharp` and are downloading the source to check it out, plea
 | Branch                                                                | CEF Version  | VC++ Version | .Net Version | Status |
 |-----------------------------------------------------------------------|------|-------|---------|-----------------|
 | [master](https://github.com/cefsharp/CefSharp/)                       | 8127 | 2022* | 4.6.2** | Development     |
-| [cefsharp/149](https://github.com/cefsharp/CefSharp/tree/cefsharp/149)| 7827 | 2022* | 4.6.2** | **Release**     |
+| [cefsharp/156](https://github.com/cefsharp/CefSharp/tree/cefsharp/156)| 8078 | 2022* | 4.6.2** | **Release**     |
+| [cefsharp/154](https://github.com/cefsharp/CefSharp/tree/cefsharp/154)| 8037 | 2022* | 4.6.2** | Unsupported     |
+| [cefsharp/152](https://github.com/cefsharp/CefSharp/tree/cefsharp/152)| 7977 | 2022* | 4.6.2** | Unsupported     |
+| [cefsharp/151](https://github.com/cefsharp/CefSharp/tree/cefsharp/151)| 7922 | 2022* | 4.6.2** | Unsupported     |
+| [cefsharp/150](https://github.com/cefsharp/CefSharp/tree/cefsharp/150)| 7871 | 2022* | 4.6.2** | Unsupported     |
+| [cefsharp/149](https://github.com/cefsharp/CefSharp/tree/cefsharp/149)| 7827 | 2022* | 4.6.2** | Unsupported     |
 | [cefsharp/148](https://github.com/cefsharp/CefSharp/tree/cefsharp/148)| 7778 | 2022* | 4.6.2** | Unsupported     |
 | [cefsharp/147](https://github.com/cefsharp/CefSharp/tree/cefsharp/147)| 7727 | 2022* | 4.6.2** | Unsupported     |
 | [cefsharp/146](https://github.com/cefsharp/CefSharp/tree/cefsharp/146)| 7680 | 2022* | 4.6.2** | Unsupported     |
