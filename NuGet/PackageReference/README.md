@@ -93,8 +93,8 @@ xmlns:wpf="clr-namespace:CefSharp.Wpf;assembly=CefSharp.Wpf" -->
 using CefSharp;
 using CefSharp.WinForms;
 
-var browser = new ChromiumWebBrowser("https://www.google.com");
-parent.Controls.Add(browser);
+var Browser = new ChromiumWebBrowser("https://www.google.com");
+parent.Controls.Add(Browser);
 ```
 
 #### OffScreen
@@ -103,21 +103,18 @@ parent.Controls.Add(browser);
 using CefSharp;
 using CefSharp.OffScreen;
 
-var browser = new ChromiumWebBrowser("https://www.google.com");
+var Browser = new ChromiumWebBrowser("https://www.google.com");
 ```
 
 ### Execute JavaScript
 
-The WinForms and OffScreen examples name the control `browser`. For WPF, replace
-`browser` with the XAML control name, `Browser`.
-
 ```csharp
 using CefSharp;
 
-var loadResponse = await browser.WaitForInitialLoadAsync();
+var loadResponse = await Browser.WaitForInitialLoadAsync();
 if (loadResponse.Success)
 {
-    var response = await browser.EvaluateScriptAsync("1 + 1");
+    var response = await Browser.EvaluateScriptAsync("1 + 1");
     if (response.Success)
     {
         var result = response.Result;
