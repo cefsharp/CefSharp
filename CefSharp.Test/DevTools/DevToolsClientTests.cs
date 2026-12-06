@@ -104,11 +104,14 @@ namespace CefSharp.Test.DevTools
         {
             using (var browser = new ChromiumWebBrowser("www.google.com", useLegacyRenderHandler: false))
             {
-                await browser.WaitForInitialLoadAsync();
+                var loadResponse = await browser.WaitForInitialLoadAsync();
+
+                Assert.True(loadResponse.Success, $"Initial Load Error Code: {loadResponse.ErrorCode} Http Status Code: {loadResponse.HttpStatusCode}");
 
                 using (var devToolsClient = browser.GetDevToolsClient())
                 {
-                    var response = await devToolsClient.Storage.ClearDataForOriginAsync("*", "all");
+                    var origin = new Uri(browser.Address).GetLeftPart(UriPartial.Authority);
+                    var response = await devToolsClient.Storage.ClearDataForOriginAsync(origin, "all");
 
                     Assert.True(response.Success);
                 }
