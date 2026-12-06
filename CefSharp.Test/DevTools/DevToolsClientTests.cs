@@ -108,7 +108,8 @@ namespace CefSharp.Test.DevTools
 
                 using (var devToolsClient = browser.GetDevToolsClient())
                 {
-                    var response = await devToolsClient.Storage.ClearDataForOriginAsync("*", "all");
+                    var origin = new Uri(browser.Address).GetLeftPart(UriPartial.Authority);
+                    var response = await devToolsClient.Storage.ClearDataForOriginAsync(origin, "all");
 
                     Assert.True(response.Success);
                 }
