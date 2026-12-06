@@ -45,5 +45,27 @@ namespace CefSharp.Test.Framework
             Assert.Throws<Exception>(() => PathCheck.AssertAbsolute(@"cache", "Path"));
             Assert.Throws<Exception>(() => PathCheck.AssertAbsolute(@"locales\", "Path"));
         }
+
+        [Fact]
+        public void AssertCachePathIsDirectChildOfRootAllowsRootAndChild()
+        {
+            PathCheck.AssertCachePathIsDirectChildOfRoot(@"C:\Data", @"C:\Data", "CachePath");
+            PathCheck.AssertCachePathIsDirectChildOfRoot(@"C:\Data\", @"C:\Data", "CachePath");
+            PathCheck.AssertCachePathIsDirectChildOfRoot(@"C:\Data\Cache", @"C:\Data", "CachePath");
+            PathCheck.AssertCachePathIsDirectChildOfRoot(@"C:\Data\Cache\", @"C:\Data\", "CachePath");
+            PathCheck.AssertCachePathIsDirectChildOfRoot(@"C:\Other", "", "CachePath");
+            PathCheck.AssertCachePathIsDirectChildOfRoot("", @"C:\Data", "CachePath");
+        }
+
+        [Fact]
+        public void AssertCachePathIsDirectChildOfRootRejectsOtherPaths()
+        {
+            Assert.Throws<ArgumentException>(() =>
+                PathCheck.AssertCachePathIsDirectChildOfRoot(@"C:\Other\Cache", @"C:\Data", "CachePath"));
+            Assert.Throws<ArgumentException>(() =>
+                PathCheck.AssertCachePathIsDirectChildOfRoot(@"C:\Data\Profiles\Cache", @"C:\Data", "CachePath"));
+            Assert.Throws<ArgumentException>(() =>
+                PathCheck.AssertCachePathIsDirectChildOfRoot(@"C:\Data\..\Other\Cache", @"C:\Data", "CachePath"));
+        }
     }
 }
