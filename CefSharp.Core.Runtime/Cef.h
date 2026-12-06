@@ -337,6 +337,8 @@ namespace CefSharp
 
                 PathCheck::AssertAbsolute(cefSettings->RootCachePath, "CefSettings.RootCachePath");
                 PathCheck::AssertAbsolute(cefSettings->CachePath, "CefSettings.CachePath");
+                PathCheck::AssertCachePathIsDirectChildOfRoot(
+                    cefSettings->CachePath, cefSettings->RootCachePath, "CefSettings.CachePath");
                 PathCheck::AssertAbsolute(cefSettings->LocalesDirPath, "CefSettings.LocalesDirPath");
                 PathCheck::AssertAbsolute(cefSettings->BrowserSubprocessPath, "CefSettings.BrowserSubprocessPath");
 
