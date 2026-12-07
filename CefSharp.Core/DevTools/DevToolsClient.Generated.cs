@@ -45291,9 +45291,9 @@ namespace CefSharp.DevTools.Animation
                 dict.Add("currentTime", currentTime.Value);
             }
 
-            if (currentTimes.HasValue)
+            if (currentTimes != null)
             {
-                dict.Add("currentTimes", currentTimes.Value);
+                dict.Add("currentTimes", currentTimes);
             }
 
             return _client.ExecuteDevToolsMethodAsync<DevToolsMethodResponse>("Animation.seekAnimations", dict);
