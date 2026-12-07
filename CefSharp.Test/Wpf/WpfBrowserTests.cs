@@ -125,7 +125,7 @@ namespace CefSharp.Test.Wpf
         }
 
         [WpfFact]
-        public void ShouldCloneDragDataWhenStartingDrag()
+        public void ShouldCloneEditedDragDataWhenStartingDrag()
         {
             using (var browser = new TestChromiumWebBrowser())
             {
@@ -135,10 +135,18 @@ namespace CefSharp.Test.Wpf
                 var clonedDragData = new Mock<IDragData>();
                 dragData.Setup(x => x.Clone()).Returns(clonedDragData.Object);
 
+                DataObject.AddCopyingHandler(browser, (sender, e) =>
+                {
+                    e.DataObject.SetText("edited text", TextDataFormat.Text);
+                    e.DataObject.SetText("<i>edited text</i>", TextDataFormat.Html);
+                });
+
                 var handled = browser.StartDraggingForTest(dragData.Object);
 
                 Assert.True(handled);
                 dragData.Verify(x => x.Clone(), Times.Once());
+                clonedDragData.VerifySet(x => x.FragmentText = "edited text", Times.Once());
+                clonedDragData.VerifySet(x => x.FragmentHtml = "<i>edited text</i>", Times.Once());
             }
         }
 
