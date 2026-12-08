@@ -137,8 +137,8 @@ namespace CefSharp.Test.Wpf
 
                 DataObject.AddCopyingHandler(browser, (sender, e) =>
                 {
-                    e.DataObject.SetText("edited text", TextDataFormat.Text);
-                    e.DataObject.SetText("<i>edited text</i>", TextDataFormat.Html);
+                    e.DataObject.SetData(DataFormats.Text, "edited text");
+                    e.DataObject.SetData(DataFormats.Html, "<i>edited text</i>");
                 });
 
                 var handled = browser.StartDraggingForTest(dragData.Object);
