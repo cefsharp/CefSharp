@@ -940,9 +940,19 @@ namespace CefSharp.Wpf
             dataObject.SetText(dragData.FragmentText, TextDataFormat.UnicodeText);
             dataObject.SetText(dragData.FragmentHtml, TextDataFormat.Html);
 
+            var copyingEventArgs = new DataObjectCopyingEventArgs(dataObject, isDragDrop: true);
+            UiThreadRunSync(() => RaiseEvent(copyingEventArgs));
+
+            if (copyingEventArgs.CommandCancelled)
+            {
+                return false;
+            }
+
             //Clone dragData for use in OnDragEnter event handler
             currentDragData = dragData.Clone();
             currentDragData.ResetFileContents();
+            currentDragData.FragmentText = dataObject.GetData(DataFormats.Text) as string ?? string.Empty;
+            currentDragData.FragmentHtml = dataObject.GetData(DataFormats.Html) as string ?? string.Empty;
 
             // TODO: The following code block *should* handle images, but GetFileContents is
             // not yet implemented.
