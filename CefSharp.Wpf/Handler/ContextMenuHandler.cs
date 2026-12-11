@@ -2,6 +2,7 @@
 //
 // Use of this source code is governed by a BSD-style license that can be found in the LICENSE file.
 
+using System;
 using System.Collections.Generic;
 using System.Windows.Controls.Primitives;
 using System.Windows.Controls;
@@ -74,11 +75,14 @@ namespace CefSharp.Wpf.Handler
 
             webBrowser.UiThreadRunAsync(() =>
             {
-                var menu = new ContextMenu
+                var menu = CreateContextMenu();
+                if (menu == null)
                 {
-                    IsOpen = true,
-                    Placement = PlacementMode.Mouse
-                };
+                    throw new InvalidOperationException($"{GetType().Name}.{nameof(CreateContextMenu)}() returned null.");
+                }
+
+                menu.IsOpen = true;
+                menu.Placement = PlacementMode.Mouse;
 
                 RoutedEventHandler handler = null;
 
@@ -169,6 +173,20 @@ namespace CefSharp.Wpf.Handler
             });
 
             return true;
+        }
+
+        /// <summary>
+        /// Creates the <see cref="ContextMenu"/> used to display the context menu.
+        /// This method is called on the WPF UI thread.
+        /// </summary>
+        /// <remarks>
+        /// Override this method to customize the menu, for example by assigning a
+        /// custom <see cref="FrameworkElement.Style"/>.
+        /// </remarks>
+        /// <returns>A non-null <see cref="ContextMenu"/>.</returns>
+        protected virtual ContextMenu CreateContextMenu()
+        {
+            return new ContextMenu();
         }
 
         protected virtual void ExecuteCommand(IBrowser browser, ContextMenuExecuteModel model)
