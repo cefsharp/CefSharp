@@ -3,8 +3,11 @@
 // Use of this source code is governed by a BSD-style license that can be found in the LICENSE file.
 
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using CefSharp.Enums;
 using CefSharp.Example;
 using CefSharp.Wpf;
@@ -150,11 +153,93 @@ namespace CefSharp.Test.Wpf
             }
         }
 
+        [WpfFact]
+        public void ShouldUseContextMenuCreatedByHandler()
+        {
+            using (var browser = new ChromiumWebBrowser())
+            {
+                var style = new Style(typeof(ContextMenu));
+                var contextMenu = new ContextMenu
+                {
+                    Style = style
+                };
+                var handler = new TestContextMenuHandler(contextMenu);
+                var parameters = new Mock<IContextMenuParams>();
+                parameters.SetupGet(x => x.DictionarySuggestions).Returns(new List<string>());
+                var model = new Mock<IMenuModel>();
+                model.SetupGet(x => x.Count).Returns(0);
+                var callback = new Mock<IRunContextMenuCallback>();
+                var cefBrowser = new Mock<IBrowser>();
+
+                var handled = handler.RunContextMenuForTest(browser, cefBrowser.Object, parameters.Object, model.Object, callback.Object);
+
+                Assert.True(handled);
+                Assert.True(handler.CreatedOnUiThread);
+                Assert.Same(contextMenu, browser.ContextMenu);
+                Assert.Same(style, contextMenu.Style);
+                Assert.True(contextMenu.IsOpen);
+                Assert.Equal(PlacementMode.Mouse, contextMenu.Placement);
+
+                contextMenu.IsOpen = false;
+            }
+        }
+
+        [WpfFact]
+        public void ShouldThrowWhenContextMenuCreatedByHandlerIsNull()
+        {
+            using (var browser = new ChromiumWebBrowser())
+            {
+                var handler = new TestContextMenuHandler(null);
+                var parameters = new Mock<IContextMenuParams>();
+                parameters.SetupGet(x => x.DictionarySuggestions).Returns(new List<string>());
+                var model = new Mock<IMenuModel>();
+                model.SetupGet(x => x.Count).Returns(0);
+                var callback = new Mock<IRunContextMenuCallback>();
+                var cefBrowser = new Mock<IBrowser>();
+
+                var exception = Assert.Throws<InvalidOperationException>(() =>
+                    handler.RunContextMenuForTest(browser, cefBrowser.Object, parameters.Object, model.Object, callback.Object));
+
+                Assert.Contains(nameof(TestContextMenuHandler), exception.Message);
+                Assert.Contains("CreateContextMenu", exception.Message);
+            }
+        }
+
         private sealed class TestChromiumWebBrowser : ChromiumWebBrowser
         {
             public bool StartDraggingForTest(IDragData dragData)
             {
                 return StartDragging(dragData, DragOperationsMask.Copy, 0, 0);
+            }
+        }
+
+        private sealed class TestContextMenuHandler : CefSharp.Wpf.Handler.ContextMenuHandler
+        {
+            private readonly ContextMenu contextMenu;
+            private System.Windows.Threading.Dispatcher uiDispatcher;
+
+            public TestContextMenuHandler(ContextMenu contextMenu)
+            {
+                this.contextMenu = contextMenu;
+            }
+
+            public bool CreatedOnUiThread { get; private set; }
+
+            protected override ContextMenu CreateContextMenu()
+            {
+                CreatedOnUiThread = uiDispatcher.CheckAccess();
+                return contextMenu;
+            }
+
+            public bool RunContextMenuForTest(
+                IWebBrowser chromiumWebBrowser,
+                IBrowser browser,
+                IContextMenuParams parameters,
+                IMenuModel model,
+                IRunContextMenuCallback callback)
+            {
+                uiDispatcher = ((ChromiumWebBrowser)chromiumWebBrowser).Dispatcher;
+                return RunContextMenu(chromiumWebBrowser, browser, null, parameters, model, callback);
             }
         }
     }
