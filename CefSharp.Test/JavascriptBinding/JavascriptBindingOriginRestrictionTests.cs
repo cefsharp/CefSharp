@@ -397,11 +397,12 @@ namespace CefSharp.Test.JavascriptBinding
                     }
                 })();";
 
-            var result = await Browser.EvaluateScriptAsync<string>(testScript);
-            output.WriteLine($"Result without origin restriction: {result}");
+            var response = await Browser.EvaluateScriptAsPromiseAsync(testScript);
+            Assert.True(response.Success, response.Message);
+            output.WriteLine($"Result without origin restriction: {response.Result}");
 
             // Should be able to access binding API when no restriction is set
-            Assert.Contains("Privileged:", result);
+            Assert.Contains("Privileged:", response.Result?.ToString() ?? "");
             Assert.Equal(1, api.MethodCallCount);
         }
 
