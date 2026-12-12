@@ -1700,7 +1700,10 @@ namespace CefSharp.Wpf
             var timer = tooltipTimer;
             if (timer == null)
             {
-                OpenOrCloseToolTip(newValue);
+                if (!IsDisposed)
+                {
+                    OpenOrCloseToolTip(newValue);
+                }
 
                 return;
             }
