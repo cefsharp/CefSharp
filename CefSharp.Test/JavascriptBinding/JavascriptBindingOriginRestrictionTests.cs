@@ -387,15 +387,12 @@ namespace CefSharp.Test.JavascriptBinding
 #endif
 
             const string testScript = @"
-                (async function() {
-                    try {
-                        await CefSharp.BindObjectAsync('privilegedApi');
-                        const result = await privilegedApi.privilegedOperation('test');
-                        return result;
-                    } catch (e) {
-                        return 'Error: ' + e;
-                    }
-                })();";
+                try {
+                    await CefSharp.BindObjectAsync('privilegedApi');
+                    return await privilegedApi.privilegedOperation('test');
+                } catch (e) {
+                    return 'Error: ' + e;
+                }";
 
             var response = await Browser.EvaluateScriptAsPromiseAsync(testScript);
             Assert.True(response.Success, response.Message);
@@ -815,9 +812,14 @@ namespace CefSharp.Test.JavascriptBinding
                 </script>
                 <iframe sandbox='allow-scripts' srcdoc='
                     <div id=""inner-result"">Inner iframe testing...</div>
+                    <script>
+                        window.addEventListener(""message"", function(e) {
+                            top.postMessage(e.data, ""*"");
+                        });
+                    </script>
                     <iframe sandbox=""allow-scripts"" srcdoc=""&lt;script&gt;
                         var cefSharpAvailable = typeof CefSharp !== &quot;undefined&quot;;
-                        top.postMessage(cefSharpAvailable ? &quot;inner-accessible&quot; : &quot;inner-blocked&quot;, &quot;*&quot;);
+                        parent.postMessage(cefSharpAvailable ? &quot;inner-accessible&quot; : &quot;inner-blocked&quot;, &quot;*&quot;);
                     &lt;/script&gt;""></iframe>
                 '></iframe>");
 
