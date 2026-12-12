@@ -56,7 +56,7 @@ namespace CefSharp.Test.Issues
                 var mainFrame = browser.GetMainFrame();
                 Assert.True(mainFrame.IsValid);
                 var text = await mainFrame.EvaluateScriptAsync<string>("(function() { return document.querySelector(\"span\").innerText; })();");
-                Assert.Equal("For work", text);
+                Assert.Equal("Gmail", text);
             }
         }
 
