@@ -77,6 +77,10 @@ namespace CefSharp.Wpf
         /// </summary>
         private DispatcherTimer tooltipTimer;
         /// <summary>
+        /// Indicates that tooltip updates should be displayed immediately
+        /// </summary>
+        private bool tooltipTimerImmediate;
+        /// <summary>
         /// The tool tip
         /// </summary>
         private ToolTip toolTip;
@@ -746,6 +750,7 @@ namespace CefSharp.Wpf
                     tooltipTimer.Stop();
                     tooltipTimer = null;
                 }
+                tooltipTimerImmediate = false;
 
                 if (CleanupElement != null)
                 {
@@ -1700,7 +1705,7 @@ namespace CefSharp.Wpf
             var timer = tooltipTimer;
             if (timer == null)
             {
-                if (!IsDisposed)
+                if (tooltipTimerImmediate && !IsDisposed)
                 {
                     OpenOrCloseToolTip(newValue);
                 }
@@ -2166,6 +2171,13 @@ namespace CefSharp.Wpf
         /// <param name="routedEventArgs">The <see cref="RoutedEventArgs"/> instance containing the event data.</param>
         private void OnLoaded(object sender, RoutedEventArgs routedEventArgs)
         {
+            if (tooltipTimer != null)
+            {
+                tooltipTimer.Tick -= OnTooltipTimerTick;
+                tooltipTimer.Stop();
+                tooltipTimer = null;
+            }
+
             var initialShowDelay = ToolTipService.GetInitialShowDelay(this);
 
             if (initialShowDelay > 0)
@@ -2178,6 +2190,9 @@ namespace CefSharp.Wpf
                     );
                 tooltipTimer.IsEnabled = false;
             }
+
+            tooltipTimerImmediate = initialShowDelay == 0;
+            OnTooltipTextChanged(null, TooltipText);
 
             //Initial value for screen location
             browserScreenLocation = GetBrowserScreenLocation();
