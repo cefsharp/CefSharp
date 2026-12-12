@@ -814,12 +814,10 @@ namespace CefSharp.Test.JavascriptBinding
                 </script>
                 <iframe sandbox='allow-scripts' srcdoc='
                     <div id=""inner-result"">Inner iframe testing...</div>
-                    <iframe sandbox=""allow-scripts"" srcdoc=""
-                        <script>
-                            var cefSharpAvailable = typeof CefSharp !== \""undefined\"";
-                            top.postMessage(cefSharpAvailable ? \""inner-accessible\"" : \""inner-blocked\"", \""*\"");
-                        </script>
-                    ""></iframe>
+                    <iframe sandbox=""allow-scripts"" srcdoc=""&lt;script&gt;
+                        var cefSharpAvailable = typeof CefSharp !== &quot;undefined&quot;;
+                        top.postMessage(cefSharpAvailable ? &quot;inner-accessible&quot; : &quot;inner-blocked&quot;, &quot;*&quot;);
+                    &lt;/script&gt;""></iframe>
                 '></iframe>");
 
             await Browser.LoadUrlAsync("data:text/html," + Uri.EscapeDataString(pageWithNestedSandbox));
