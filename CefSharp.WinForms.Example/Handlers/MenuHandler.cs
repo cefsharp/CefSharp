@@ -2,6 +2,8 @@
 //
 // Use of this source code is governed by a BSD-style license that can be found in the LICENSE file.
 
+using CefSharp.Structs;
+
 namespace CefSharp.WinForms.Example.Handlers
 {
     internal class MenuHandler : IContextMenuHandler
@@ -43,6 +45,21 @@ namespace CefSharp.WinForms.Example.Handlers
         bool IContextMenuHandler.RunContextMenu(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, IContextMenuParams parameters, IMenuModel model, IRunContextMenuCallback callback)
         {
             return false;
+        }
+
+        bool IContextMenuHandler.RunQuickMenu(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, Point location, Size size, QuickMenuEditState editStateFlags, IRunQuickMenuCallback callback)
+        {
+            return false;
+        }
+
+        bool IContextMenuHandler.OnQuickMenuCommand(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, CefMenuCommand commandId, CefEventFlags eventFlags)
+        {
+            return false;
+        }
+
+        void IContextMenuHandler.OnQuickMenuDismissed(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame)
+        {
+
         }
     }
 }
