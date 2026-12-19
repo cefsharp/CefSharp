@@ -147,12 +147,18 @@ namespace CefSharp.Test.JavascriptBinding
                 "<html><body><a id='open' target='_blank' href='" + targetUrl +
                 "' style='display:block;width:100px;height:30px'>Open</a></body></html>"));
 
-            var host = Browser.GetBrowserHost();
-            host.SendMouseClickEvent(10, 10, MouseButtonType.Left, false, 1, CefEventFlags.None);
-            host.SendMouseClickEvent(10, 10, MouseButtonType.Left, true, 1, CefEventFlags.None);
+            using (var devToolsClient = Browser.GetDevToolsClient())
+            {
+                var response = await devToolsClient.Runtime.EvaluateAsync(
+                    "document.getElementById('open').click()",
+                    userGesture: true);
+
+                Assert.Null(response.ExceptionDetails);
+            }
 
             var completed = await Task.WhenAny(popupCreated.Task, Task.Delay(10000));
-            Assert.Same(popupCreated.Task, completed);
+            Assert.True(ReferenceEquals(popupCreated.Task, completed),
+                $"OnBeforePopup was not called for '{targetUrl}' within 10 seconds.");
             return await popupCreated.Task;
         }
 
