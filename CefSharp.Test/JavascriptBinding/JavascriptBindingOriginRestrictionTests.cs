@@ -817,10 +817,10 @@ namespace CefSharp.Test.JavascriptBinding
                             top.postMessage(e.data, ""*"");
                         });
                     </script>
-                    <iframe sandbox=""allow-scripts"" srcdoc=""&lt;script&gt;
-                        var cefSharpAvailable = typeof CefSharp !== &quot;undefined&quot;;
-                        parent.postMessage(cefSharpAvailable ? &quot;inner-accessible&quot; : &quot;inner-blocked&quot;, &quot;*&quot;);
-                    &lt;/script&gt;""></iframe>
+                    <iframe sandbox=""allow-scripts"" srcdoc=""&amp;lt;script&amp;gt;
+                        var cefSharpAvailable = typeof CefSharp !== &amp;quot;undefined&amp;quot;;
+                        parent.postMessage(cefSharpAvailable ? &amp;quot;inner-accessible&amp;quot; : &amp;quot;inner-blocked&amp;quot;, &amp;quot;*&amp;quot;);
+                    &amp;lt;/script&amp;gt;""></iframe>
                 '></iframe>");
 
             await Browser.LoadUrlAsync("data:text/html," + Uri.EscapeDataString(pageWithNestedSandbox));
