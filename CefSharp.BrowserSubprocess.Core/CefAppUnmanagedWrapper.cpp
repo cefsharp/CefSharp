@@ -174,11 +174,7 @@ namespace CefSharp
 
                 // Calculate if JavaScript binding is allowed for this frame once.
                 // This applies to both legacy binding and modern API.
-                // The check verifies:
-                // 1. Binding is enabled in settings
-                // 2. The frame is not sandboxed
-                // 3. The frame's origin matches the allowlist (if configured)
-                bool isBindingAllowed = IsJavascriptBindingApiAllowed(javascriptBindingSettings, frame);
+                bool isBindingAllowed = IsJavascriptBindingApiAllowed(javascriptBindingSettings, context);
 
                 if (isBindingAllowed && javascriptBindingSettings->LegacyBindingEnabled)
                 {
@@ -369,7 +365,7 @@ namespace CefSharp
             return rootObject;
         }
 
-        bool CefAppUnmanagedWrapper::IsJavascriptBindingApiAllowed(JavascriptBindingSettings^ javascriptBindingSettings, CefRefPtr<CefFrame> frame)
+        bool CefAppUnmanagedWrapper::IsJavascriptBindingApiAllowed(JavascriptBindingSettings^ javascriptBindingSettings, CefRefPtr<CefV8Context> context)
         {
             if (javascriptBindingSettings == nullptr)
             {
@@ -392,44 +388,35 @@ namespace CefSharp
                 return false;
             }
 
-            auto frameUrl = frame->GetURL();
-
-            // If an allowlist is configured, reject about: URLs and compare the
-            // parsed frame URL origin with the allowlist.
-            // This does not detect sandboxed frames with an allowlisted URL.
-            if (frameUrl.length() >= 6)
+            auto global = context->GetGlobal();
+            if (!global.get())
             {
-                auto frameUrlStr = frameUrl.ToWString();
-                if (_wcsnicmp(frameUrlStr.c_str(), L"about:", 6) == 0)
-                {
-                    return false;
-                }
+                return false;
             }
 
-            CefURLParts frameUrlParts;
-
-            if (CefParseURL(frameUrl, frameUrlParts))
+            auto originValue = global->GetValue("origin");
+            if (!originValue.get() || !originValue->IsString())
             {
-                auto originStr = frameUrlParts.origin.str;
-                auto originLen = frameUrlParts.origin.length;
+                return false;
+            }
 
-                if (originLen > 0 && originStr[originLen - 1] == L'/')
+            auto frameOrigin = originValue->GetStringValue();
+
+            // Opaque origins, including sandboxed frames, serialize as "null".
+            if (frameOrigin.empty() || frameOrigin == "null")
+            {
+                return false;
+            }
+
+            auto size = static_cast<int>(allowOrigins->GetSize());
+
+            for (int i = 0; i < size; i++)
+            {
+                auto origin = allowOrigins->GetString(i);
+
+                if (_wcsicmp(frameOrigin.ToWString().c_str(), origin.ToWString().c_str()) == 0)
                 {
-                    originLen--;
-                }
-
-                auto frameUrlOrigin = CefString(originStr, originLen);
-
-                auto size = static_cast<int>(allowOrigins->GetSize());
-
-                for (int i = 0; i < size; i++)
-                {
-                    auto origin = allowOrigins->GetString(i);
-
-                    if (_wcsicmp(frameUrlOrigin.ToWString().c_str(), origin.ToWString().c_str()) == 0)
-                    {
-                        return true;
-                    }
+                    return true;
                 }
             }
 
