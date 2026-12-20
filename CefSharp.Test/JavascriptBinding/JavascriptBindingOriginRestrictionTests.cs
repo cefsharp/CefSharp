@@ -368,7 +368,7 @@ namespace CefSharp.Test.JavascriptBinding
             }
             output.WriteLine($"Sandboxed HTTPS iframe result: {result.Result}");
 
-            Assert.Equal("origin=null;binding=False", result.Result?.ToString());
+            Assert.Equal("origin=null;binding=false", result.Result?.ToString());
             Assert.Equal(0, api.MethodCallCount);
         }
 
