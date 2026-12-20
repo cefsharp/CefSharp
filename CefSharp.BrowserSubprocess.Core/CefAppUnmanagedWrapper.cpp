@@ -403,6 +403,7 @@ namespace CefSharp
             auto frameOrigin = originValue->GetStringValue();
 
             // Opaque origins, including sandboxed frames, serialize as "null".
+            // https://html.spec.whatwg.org/multipage/browsers.html#ascii-serialisation-of-an-origin
             if (frameOrigin.empty() || frameOrigin == "null")
             {
                 return false;
