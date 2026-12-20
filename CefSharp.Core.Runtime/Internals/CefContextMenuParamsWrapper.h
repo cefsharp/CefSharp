@@ -45,6 +45,7 @@ namespace CefSharp
             virtual property String^ UnfilteredLinkUrl { String^ get(); }
             virtual property String^ SourceUrl { String^ get(); }
             virtual property bool HasImageContents { bool get(); }
+            virtual property String^ TitleText { String^ get(); }
             virtual property String^ PageUrl { String^ get(); }
             virtual property String^ FrameUrl { String^ get(); }
             virtual property String^ FrameCharset { String^ get(); }

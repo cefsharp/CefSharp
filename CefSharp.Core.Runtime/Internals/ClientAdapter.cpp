@@ -23,6 +23,7 @@
 #include "CefRequestCallbackWrapper.h"
 #include "CefRunContextMenuCallbackWrapper.h"
 #include "CefRunQuickMenuCallbackWrapper.h"
+#include "CefUnresponsiveProcessCallbackWrapper.h"
 #include "CefPermissionPromptCallbackWrapper.h"
 #include "CefSslInfoWrapper.h"
 #include "CefBrowserWrapper.h"
@@ -270,6 +271,18 @@ namespace CefSharp
             return result;
         }
 
+        void ClientAdapter::OnBeforePopupAborted(CefRefPtr<CefBrowser> browser, int popupId)
+        {
+            auto handler = _browserControl->LifeSpanHandler;
+
+            if (handler != nullptr)
+            {
+                auto browserWrapper = GetBrowserWrapper(browser->GetIdentifier(), browser->IsPopup());
+
+                handler->OnBeforePopupAborted(_browserControl, browserWrapper, popupId);
+            }
+        }
+
         void ClientAdapter::OnAfterCreated(CefRefPtr<CefBrowser> browser)
         {
             BrowserRefCounter::Instance->Increment(_browserControl->GetType());
@@ -497,6 +510,18 @@ namespace CefSharp
                 auto browserWrapper = GetBrowserWrapper(browser->GetIdentifier(), browser->IsPopup());
 
                 handler->OnLoadingProgressChange(_browserControl, browserWrapper, progress);
+            }
+        }
+
+        void ClientAdapter::OnMediaAccessChange(CefRefPtr<CefBrowser> browser, bool hasVideoAccess, bool hasAudioAccess)
+        {
+            auto handler = _browserControl->DisplayHandler;
+
+            if (handler != nullptr)
+            {
+                auto browserWrapper = GetBrowserWrapper(browser->GetIdentifier(), browser->IsPopup());
+
+                handler->OnMediaAccessChange(_browserControl, browserWrapper, hasVideoAccess, hasAudioAccess);
             }
         }
 
@@ -753,6 +778,33 @@ namespace CefSharp
                 auto browserWrapper = GetBrowserWrapper(browser->GetIdentifier(), browser->IsPopup());
 
                 handler->OnRenderViewReady(_browserControl, browserWrapper);
+            }
+        }
+
+        bool ClientAdapter::OnRenderProcessUnresponsive(CefRefPtr<CefBrowser> browser, CefRefPtr<CefUnresponsiveProcessCallback> callback)
+        {
+            auto handler = _browserControl->RequestHandler;
+
+            if (handler == nullptr)
+            {
+                return false;
+            }
+
+            auto browserWrapper = GetBrowserWrapper(browser->GetIdentifier(), browser->IsPopup());
+            auto callbackWrapper = gcnew CefUnresponsiveProcessCallbackWrapper(callback);
+
+            return handler->OnRenderProcessUnresponsive(_browserControl, browserWrapper, callbackWrapper);
+        }
+
+        void ClientAdapter::OnRenderProcessResponsive(CefRefPtr<CefBrowser> browser)
+        {
+            auto handler = _browserControl->RequestHandler;
+
+            if (handler != nullptr)
+            {
+                auto browserWrapper = GetBrowserWrapper(browser->GetIdentifier(), browser->IsPopup());
+
+                handler->OnRenderProcessResponsive(_browserControl, browserWrapper);
             }
         }
 
@@ -1280,6 +1332,19 @@ namespace CefSharp
                 {
                     handler->OnFrameCreated(_browserControl, browserWrapper, frameWrapper);
                 }
+            }
+        }
+
+        void ClientAdapter::OnFrameDestroyed(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame)
+        {
+            auto handler = _browserControl->FrameHandler;
+
+            if (handler != nullptr)
+            {
+                auto browserWrapper = GetBrowserWrapper(browser->GetIdentifier(), browser->IsPopup());
+                CefFrameWrapper frameWrapper(frame);
+
+                handler->OnFrameDestroyed(_browserControl, browserWrapper, %frameWrapper);
             }
         }
 

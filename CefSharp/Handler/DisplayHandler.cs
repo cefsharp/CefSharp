@@ -140,6 +140,24 @@ namespace CefSharp.Handler
         }
 
         /// <inheritdoc/>
+        void IDisplayHandler.OnMediaAccessChange(IWebBrowser chromiumWebBrowser, IBrowser browser, bool hasVideoAccess, bool hasAudioAccess)
+        {
+            OnMediaAccessChange(chromiumWebBrowser, browser, hasVideoAccess, hasAudioAccess);
+        }
+
+        /// <summary>
+        /// Called when the browser's access to an audio and/or video source has changed.
+        /// </summary>
+        /// <param name="chromiumWebBrowser">The ChromiumWebBrowser control</param>
+        /// <param name="browser">the browser object</param>
+        /// <param name="hasVideoAccess">true if the browser has video access</param>
+        /// <param name="hasAudioAccess">true if the browser has audio access</param>
+        protected virtual void OnMediaAccessChange(IWebBrowser chromiumWebBrowser, IBrowser browser, bool hasVideoAccess, bool hasAudioAccess)
+        {
+
+        }
+
+        /// <inheritdoc/>
         bool IDisplayHandler.OnTooltipChanged(IWebBrowser chromiumWebBrowser, ref string text)
         {
             return OnTooltipChanged(chromiumWebBrowser, ref text);
