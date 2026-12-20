@@ -409,6 +409,7 @@
     <ClInclude Include="Internals\CefResponseFilterAdapter.h" />
     <ClInclude Include="Internals\CefResponseWrapper.h" />
     <ClInclude Include="Internals\CefRunContextMenuCallbackWrapper.h" />
+    <ClInclude Include="Internals\CefRunQuickMenuCallbackWrapper.h" />
     <ClInclude Include="Internals\CefBrowserWrapper.h" />
     <ClInclude Include="Internals\CefSslInfoWrapper.h" />
     <ClInclude Include="Internals\CefTaskScheduler.h" />

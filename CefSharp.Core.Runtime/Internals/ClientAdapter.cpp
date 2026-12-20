@@ -22,6 +22,7 @@
 #include "CefResourceRequestHandlerAdapter.h"
 #include "CefRequestCallbackWrapper.h"
 #include "CefRunContextMenuCallbackWrapper.h"
+#include "CefRunQuickMenuCallbackWrapper.h"
 #include "CefPermissionPromptCallbackWrapper.h"
 #include "CefSslInfoWrapper.h"
 #include "CefBrowserWrapper.h"
@@ -853,6 +854,57 @@ namespace CefSharp
             auto callbackWrapper = gcnew CefRunContextMenuCallbackWrapper(callback);
 
             return handler->RunContextMenu(_browserControl, browserWrapper, %frameWrapper, %contextMenuParamsWrapper, %menuModelWrapper, callbackWrapper);
+        }
+
+        bool ClientAdapter::RunQuickMenu(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefPoint& location, const CefSize& size, QuickMenuEditStateFlags editStateFlags, CefRefPtr<CefRunQuickMenuCallback> callback)
+        {
+            auto handler = _browserControl->MenuHandler;
+
+            if (handler == nullptr)
+            {
+                return false;
+            }
+
+            auto browserWrapper = GetBrowserWrapper(browser->GetIdentifier(), browser->IsPopup());
+            CefFrameWrapper frameWrapper(frame);
+            auto callbackWrapper = gcnew CefRunQuickMenuCallbackWrapper(callback);
+
+            return handler->RunQuickMenu(
+                _browserControl,
+                browserWrapper,
+                %frameWrapper,
+                CefSharp::Structs::Point(location.x, location.y),
+                CefSharp::Structs::Size(size.width, size.height),
+                (CefSharp::QuickMenuEditState)editStateFlags,
+                callbackWrapper);
+        }
+
+        bool ClientAdapter::OnQuickMenuCommand(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int commandId, EventFlags eventFlags)
+        {
+            auto handler = _browserControl->MenuHandler;
+
+            if (handler == nullptr)
+            {
+                return false;
+            }
+
+            auto browserWrapper = GetBrowserWrapper(browser->GetIdentifier(), browser->IsPopup());
+            CefFrameWrapper frameWrapper(frame);
+
+            return handler->OnQuickMenuCommand(_browserControl, browserWrapper, %frameWrapper, (CefMenuCommand)commandId, (CefEventFlags)eventFlags);
+        }
+
+        void ClientAdapter::OnQuickMenuDismissed(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame)
+        {
+            auto handler = _browserControl->MenuHandler;
+
+            if (handler != nullptr)
+            {
+                auto browserWrapper = GetBrowserWrapper(browser->GetIdentifier(), browser->IsPopup());
+                CefFrameWrapper frameWrapper(frame);
+
+                handler->OnQuickMenuDismissed(_browserControl, browserWrapper, %frameWrapper);
+            }
         }
 
         void ClientAdapter::OnGotFocus(CefRefPtr<CefBrowser> browser)
