@@ -130,6 +130,22 @@ namespace CefSharp
         void OnRenderViewReady(IWebBrowser chromiumWebBrowser, IBrowser browser);
 
         /// <summary>
+        /// Called when the render process is unresponsive as indicated by a lack of input event processing for at least 15 seconds.
+        /// </summary>
+        /// <param name="chromiumWebBrowser">The ChromiumWebBrowser control</param>
+        /// <param name="browser">the browser object</param>
+        /// <param name="callback">callback for waiting or terminating the unresponsive process</param>
+        /// <returns>Return false for the default behavior. Return true to handle the unresponsive process.</returns>
+        bool OnRenderProcessUnresponsive(IWebBrowser chromiumWebBrowser, IBrowser browser, IUnresponsiveProcessCallback callback);
+
+        /// <summary>
+        /// Called when the render process becomes responsive after previously being unresponsive.
+        /// </summary>
+        /// <param name="chromiumWebBrowser">The ChromiumWebBrowser control</param>
+        /// <param name="browser">the browser object</param>
+        void OnRenderProcessResponsive(IWebBrowser chromiumWebBrowser, IBrowser browser);
+
+        /// <summary>
         /// Called when the render process terminates unexpectedly.
         /// </summary>
         /// <param name="chromiumWebBrowser">The ChromiumWebBrowser control</param>

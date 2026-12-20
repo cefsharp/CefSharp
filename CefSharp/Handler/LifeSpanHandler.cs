@@ -175,5 +175,23 @@ namespace CefSharp.Handler
 
             return false;
         }
+
+        /// <inheritdoc/>
+        void ILifeSpanHandler.OnBeforePopupAborted(IWebBrowser chromiumWebBrowser, IBrowser browser, int popupId)
+        {
+            OnBeforePopupAborted(chromiumWebBrowser, browser, popupId);
+        }
+
+        /// <summary>
+        /// Called if a new popup browser is aborted. This occurs when popup creation fails
+        /// before <see cref="OnAfterCreated(IWebBrowser, IBrowser)"/> is called.
+        /// </summary>
+        /// <param name="chromiumWebBrowser">the ChromiumWebBrowser control</param>
+        /// <param name="browser">The browser instance that launched the popup.</param>
+        /// <param name="popupId">The unique identifier for the popup.</param>
+        protected virtual void OnBeforePopupAborted(IWebBrowser chromiumWebBrowser, IBrowser browser, int popupId)
+        {
+
+        }
     }
 }

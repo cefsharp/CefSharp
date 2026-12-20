@@ -47,6 +47,15 @@ namespace CefSharp
         bool OnBeforePopup(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, string targetUrl, string targetFrameName, WindowOpenDisposition targetDisposition, bool userGesture, IPopupFeatures popupFeatures, IWindowInfo windowInfo, IBrowserSettings browserSettings, ref bool noJavascriptAccess, out IWebBrowser newBrowser);
 
         /// <summary>
+        /// Called if a new popup browser is aborted. This occurs when popup creation fails
+        /// before <see cref="OnAfterCreated(IWebBrowser, IBrowser)"/> is called.
+        /// </summary>
+        /// <param name="chromiumWebBrowser">the ChromiumWebBrowser control</param>
+        /// <param name="browser">The browser instance that launched the popup.</param>
+        /// <param name="popupId">The unique identifier for the popup.</param>
+        void OnBeforePopupAborted(IWebBrowser chromiumWebBrowser, IBrowser browser, int popupId);
+
+        /// <summary>
         /// Called after a new browser is created.
         /// </summary>
         /// <param name="chromiumWebBrowser">the ChromiumWebBrowser control</param>

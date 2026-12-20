@@ -214,6 +214,9 @@
     <ClInclude Include="Internals\CefRunContextMenuCallbackWrapper.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="Internals\CefUnresponsiveProcessCallbackWrapper.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="Internals\CefResponseFilterAdapter.h">
       <Filter>Header Files</Filter>
     </ClInclude>

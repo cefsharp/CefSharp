@@ -77,6 +77,15 @@ namespace CefSharp
         void OnLoadingProgressChange(IWebBrowser chromiumWebBrowser, IBrowser browser, double progress);
 
         /// <summary>
+        /// Called when the browser's access to an audio and/or video source has changed.
+        /// </summary>
+        /// <param name="chromiumWebBrowser">The ChromiumWebBrowser control</param>
+        /// <param name="browser">the browser object</param>
+        /// <param name="hasVideoAccess">true if the browser has video access</param>
+        /// <param name="hasAudioAccess">true if the browser has audio access</param>
+        void OnMediaAccessChange(IWebBrowser chromiumWebBrowser, IBrowser browser, bool hasVideoAccess, bool hasAudioAccess);
+
+        /// <summary>
         /// Called when the browser is about to display a tooltip. text contains the
         /// text that will be displayed in the tooltip. You can optionally modify text
         /// and then return false to allow the browser to display the tooltip.

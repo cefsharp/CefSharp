@@ -54,6 +54,11 @@ namespace CefSharp
         bool HasImageContents { get; }
 
         /// <summary>
+        /// Returns the title text or the alt text if the context menu was invoked on an image.
+        /// </summary>
+        string TitleText { get; }
+
+        /// <summary>
         /// Returns the URL of the top level page that the context menu was invoked on.
         /// </summary>
         string PageUrl { get; }

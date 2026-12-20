@@ -60,6 +60,24 @@ namespace CefSharp.Handler
         }
 
         /// <inheritdoc/>
+        void IFrameHandler.OnFrameDestroyed(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame)
+        {
+            OnFrameDestroyed(chromiumWebBrowser, browser, frame);
+        }
+
+        /// <summary>
+        /// Called when an existing frame is destroyed. This will be the last notification
+        /// that references the frame.
+        /// </summary>
+        /// <param name="chromiumWebBrowser">the ChromiumWebBrowser control</param>
+        /// <param name="browser">the browser object</param>
+        /// <param name="frame">the frame object</param>
+        protected virtual void OnFrameDestroyed(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame)
+        {
+
+        }
+
+        /// <inheritdoc/>
         void IFrameHandler.OnFrameDetached(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame)
         {
             frames.Remove(frame.Identifier);

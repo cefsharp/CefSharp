@@ -205,6 +205,41 @@ namespace CefSharp.Handler
         }
 
         /// <inheritdoc/>
+        bool IRequestHandler.OnRenderProcessUnresponsive(IWebBrowser chromiumWebBrowser, IBrowser browser, IUnresponsiveProcessCallback callback)
+        {
+            return OnRenderProcessUnresponsive(chromiumWebBrowser, browser, callback);
+        }
+
+        /// <summary>
+        /// Called when the render process is unresponsive as indicated by a lack of input event processing for at least 15 seconds.
+        /// </summary>
+        /// <param name="chromiumWebBrowser">The ChromiumWebBrowser control</param>
+        /// <param name="browser">the browser object</param>
+        /// <param name="callback">callback for waiting or terminating the unresponsive process</param>
+        /// <returns>Return false for the default behavior. Return true to handle the unresponsive process.</returns>
+        protected virtual bool OnRenderProcessUnresponsive(IWebBrowser chromiumWebBrowser, IBrowser browser, IUnresponsiveProcessCallback callback)
+        {
+            callback.Dispose();
+            return false;
+        }
+
+        /// <inheritdoc/>
+        void IRequestHandler.OnRenderProcessResponsive(IWebBrowser chromiumWebBrowser, IBrowser browser)
+        {
+            OnRenderProcessResponsive(chromiumWebBrowser, browser);
+        }
+
+        /// <summary>
+        /// Called when the render process becomes responsive after previously being unresponsive.
+        /// </summary>
+        /// <param name="chromiumWebBrowser">The ChromiumWebBrowser control</param>
+        /// <param name="browser">the browser object</param>
+        protected virtual void OnRenderProcessResponsive(IWebBrowser chromiumWebBrowser, IBrowser browser)
+        {
+
+        }
+
+        /// <inheritdoc/>
         void IRequestHandler.OnRenderProcessTerminated(IWebBrowser chromiumWebBrowser, IBrowser browser, CefTerminationStatus status, int errorCode, string errorMessage)
         {
             OnRenderProcessTerminated(chromiumWebBrowser, browser, status, errorCode, errorMessage);

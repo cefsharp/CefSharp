@@ -115,6 +115,7 @@ namespace CefSharp
                 CefLifeSpanHandler::WindowOpenDisposition target_disposition, bool user_gesture,
                 const CefPopupFeatures& popupFeatures,
                 CefWindowInfo& windowInfo, CefRefPtr<CefClient>& client, CefBrowserSettings& settings, CefRefPtr<CefDictionaryValue>& extraInfo, bool* no_javascript_access) override;
+            virtual DECL void OnBeforePopupAborted(CefRefPtr<CefBrowser> browser, int popupId) override;
             virtual DECL void OnAfterCreated(CefRefPtr<CefBrowser> browser) override;
             virtual DECL bool DoClose(CefRefPtr<CefBrowser> browser) override;
             virtual DECL void OnBeforeClose(CefRefPtr<CefBrowser> browser) override;
@@ -136,6 +137,8 @@ namespace CefSharp
             virtual DECL bool OnSelectClientCertificate(CefRefPtr<CefBrowser> browser, bool isProxy, const CefString& host, int port,
                 const CefRequestHandler::X509CertificateList& certificates, CefRefPtr<CefSelectClientCertificateCallback> callback) override;
             virtual DECL void OnRenderViewReady(CefRefPtr<CefBrowser> browser) override;
+            virtual DECL bool OnRenderProcessUnresponsive(CefRefPtr<CefBrowser> browser, CefRefPtr<CefUnresponsiveProcessCallback> callback) override;
+            virtual DECL void OnRenderProcessResponsive(CefRefPtr<CefBrowser> browser) override;
             virtual DECL void OnRenderProcessTerminated(CefRefPtr<CefBrowser> browser, TerminationStatus status, int errorCode, const CefString& errorString) override;
             virtual DECL void OnDocumentAvailableInMainFrame(CefRefPtr<CefBrowser> browser) override;
 
@@ -148,6 +151,7 @@ namespace CefSharp
             virtual DECL void OnFaviconURLChange(CefRefPtr<CefBrowser> browser, const std::vector<CefString>& iconUrls) override;
             virtual DECL void OnFullscreenModeChange(CefRefPtr<CefBrowser> browser, bool fullscreen) override;
             virtual DECL void OnLoadingProgressChange(CefRefPtr<CefBrowser> browser, double progress) override;
+            virtual DECL void OnMediaAccessChange(CefRefPtr<CefBrowser> browser, bool hasVideoAccess, bool hasAudioAccess) override;
             virtual DECL bool OnTooltip(CefRefPtr<CefBrowser> browser, CefString& text) override;
             virtual DECL bool OnConsoleMessage(CefRefPtr<CefBrowser> browser, cef_log_severity_t level, const CefString& message, const CefString& source, int line) override;
             virtual DECL void OnStatusMessage(CefRefPtr<CefBrowser> browser, const CefString& message) override;
@@ -213,6 +217,7 @@ namespace CefSharp
 
             //CefFrameHandler
             virtual DECL void OnFrameCreated(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) override;
+            virtual DECL void OnFrameDestroyed(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) override;
             virtual DECL void OnFrameAttached(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, bool reattached) override;
             virtual DECL void OnFrameDetached(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) override;
             virtual DECL void OnMainFrameChanged(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> old_frame, CefRefPtr<CefFrame> new_frame) override;

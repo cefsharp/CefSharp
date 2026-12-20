@@ -32,6 +32,15 @@ namespace CefSharp
         void OnFrameCreated(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame);
 
         /// <summary>
+        /// Called when an existing frame is destroyed. This will be the last notification
+        /// that references the frame.
+        /// </summary>
+        /// <param name="chromiumWebBrowser">the ChromiumWebBrowser control</param>
+        /// <param name="browser">the browser object</param>
+        /// <param name="frame">the frame object</param>
+        void OnFrameDestroyed(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame);
+
+        /// <summary>
         /// Called when a frame loses its connection to the renderer process and will
         /// be destroyed. Any pending or future commands will be discarded and
         /// <see cref="IFrame.IsValid"/> will now return <c>false</c> for <paramref name="frame"/>. If called after
