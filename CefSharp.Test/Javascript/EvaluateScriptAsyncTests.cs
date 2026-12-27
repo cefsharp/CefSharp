@@ -6,6 +6,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Bogus;
 using CefSharp.Example;
@@ -25,6 +26,35 @@ namespace CefSharp.Test.Javascript
         {
             this.output = output;
             this.collectionFixture = collectionFixture;
+        }
+
+        [Fact]
+        public async Task AlreadyCanceledTokenShouldSkipScriptEvaluation()
+        {
+            AssertInitialLoadComplete();
+
+            var task = Browser.EvaluateScriptAsync("window.skippedEvaluation = true", cancellationToken: new CancellationToken(true));
+            await Assert.ThrowsAsync<TaskCanceledException>(() => task);
+
+            var response = await Browser.EvaluateScriptAsync("typeof window.skippedEvaluation");
+            Assert.Equal("undefined", response.Result);
+        }
+
+        [Fact]
+        public async Task CancellationShouldStopWaitingButAllowScriptToFinish()
+        {
+            AssertInitialLoadComplete();
+
+            using (var cancellation = new CancellationTokenSource())
+            {
+                var task = Browser.EvaluateScriptAsync("new Promise(resolve => { window.finishEvaluation = resolve; })",
+                    cancellationToken: cancellation.Token);
+                cancellation.Cancel();
+                await Assert.ThrowsAsync<TaskCanceledException>(() => task);
+
+                var response = await Browser.EvaluateScriptAsync("window.finishEvaluation(42); delete window.finishEvaluation;");
+                Assert.True(response.Success, response.Message);
+            }
         }
 
         [Fact]

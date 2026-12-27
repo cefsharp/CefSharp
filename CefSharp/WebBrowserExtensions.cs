@@ -1741,6 +1741,28 @@ namespace CefSharp
         }
 
         /// <summary>
+        /// Evaluates JavaScript in the main frame and allows the caller to cancel waiting for the result.
+        /// Cancellation before dispatch skips evaluation. Once dispatched, the script continues in the render process.
+        /// </summary>
+        /// <param name="browser">The browser whose main frame will evaluate the script.</param>
+        /// <param name="script">The JavaScript code to evaluate.</param>
+        /// <param name="cancellationToken">A token that cancels the wait for the script response.</param>
+        /// <param name="timeout">Optional timeout for the evaluation.</param>
+        /// <param name="useImmediatelyInvokedFuncExpression">Whether to wrap the script in a self-executing function.</param>
+        /// <returns>A task that yields the script response or is canceled if the caller stops waiting.</returns>
+        public static Task<JavascriptResponse> EvaluateScriptAsync(this IChromiumWebBrowserBase browser, string script,
+            CancellationToken cancellationToken, TimeSpan? timeout = null, bool useImmediatelyInvokedFuncExpression = false)
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return Task.FromCanceled<JavascriptResponse>(cancellationToken);
+            }
+
+            var evaluation = browser.EvaluateScriptAsync(script, timeout, useImmediatelyInvokedFuncExpression);
+            return cancellationToken.CanBeCanceled ? TaskTimeoutExtensions.WaitAsync(evaluation, cancellationToken) : evaluation;
+        }
+
+        /// <summary>
         /// Evaluate some Javascript code in the context of the MainFrame of the ChromiumWebBrowser. The script will be executed
         /// asynchronously and the method returns a Task encapsulating the response from the Javascript
         /// </summary>
