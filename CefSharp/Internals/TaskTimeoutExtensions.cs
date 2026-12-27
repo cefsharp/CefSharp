@@ -28,7 +28,7 @@ namespace CefSharp.Internals
         {
             var tcs = new TaskCompletionSource<TResult>();
             using (new Timer(s => ((TaskCompletionSource<TResult>)s).TrySetException(new TimeoutException()), tcs, timeout, Timeout.InfiniteTimeSpan))
-            using (cancellationToken.Register(s => ((TaskCompletionSource<TResult>)s).TrySetCanceled(), tcs))
+            using (cancellationToken.Register(() => tcs.TrySetCanceled(cancellationToken)))
             {
                 return await (await Task.WhenAny(task, tcs.Task).ConfigureAwait(false)).ConfigureAwait(false);
             }

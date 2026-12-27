@@ -50,7 +50,8 @@ namespace CefSharp.Test.Javascript
                 var task = Browser.EvaluateScriptAsync("new Promise(resolve => { window.finishEvaluation = resolve; })",
                     cancellationToken: cancellation.Token);
                 cancellation.Cancel();
-                await Assert.ThrowsAsync<TaskCanceledException>(() => task);
+                var exception = await Assert.ThrowsAsync<TaskCanceledException>(() => task);
+                Assert.Equal(cancellation.Token, exception.CancellationToken);
 
                 var response = await Browser.EvaluateScriptAsync("window.finishEvaluation(42); delete window.finishEvaluation;");
                 Assert.True(response.Success, response.Message);
