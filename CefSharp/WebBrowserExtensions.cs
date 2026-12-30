@@ -1741,9 +1741,13 @@ namespace CefSharp
         }
 
         /// <summary>
-        /// Evaluates JavaScript in the main frame and allows the caller to cancel waiting for the result.
-        /// Cancellation before dispatch skips evaluation. Once dispatched, the script continues in the render process.
+        /// Evaluates JavaScript in the main frame. The <paramref name="cancellationToken"/> only cancels waiting for the result,
+        /// it cannot stop a script that is already running.
         /// </summary>
+        /// <remarks>
+        /// If the token is canceled before this method is called, the script is never sent to the render process.
+        /// If it's canceled later, the returned task is canceled and the result is ignored, but the script keeps running.
+        /// </remarks>
         /// <param name="browser">The browser whose main frame will evaluate the script.</param>
         /// <param name="script">The JavaScript code to evaluate.</param>
         /// <param name="cancellationToken">A token that cancels the wait for the script response.</param>

@@ -1,7 +1,7 @@
-// https://github.com/dotnet/runtime/blob/933988c35c172068652162adf6f20477231f815e/src/libraries/Common/tests/System/Threading/Tasks/TaskTimeoutExtensions.cs#L1
+// https://github.com/dotnet/runtime/blob/cb0d02446afbdd8820f4097752ddc5cf375ecf6b/src/libraries/Common/tests/System/Threading/Tasks/TaskTimeoutExtensions.cs#L1
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
-// https://github.com/dotnet/runtime/blob/933988c35c172068652162adf6f20477231f815e/src/libraries/Common/tests/System/Threading/Tasks/TaskTimeoutExtensions.cs#L12
+// https://github.com/dotnet/runtime/blob/cb0d02446afbdd8820f4097752ddc5cf375ecf6b/src/libraries/Common/tests/System/Threading/Tasks/TaskTimeoutExtensions.cs#L42
 
 using System;
 using System.Threading;
@@ -11,7 +11,8 @@ namespace CefSharp.Internals
 {
     /// <summary>
     /// WaitAsync polyfills imported from .Net Runtime
-    /// as we don't get access to this method in older .net versions
+    /// as we don't get access to this method in older .net versions.
+    /// The .Net 6 build uses the built-in method.
     /// </summary>
     public static class TaskTimeoutExtensions
     {
@@ -24,6 +25,10 @@ namespace CefSharp.Internals
         public static Task<TResult> WaitAsync<TResult>(Task<TResult> task, CancellationToken cancellationToken) =>
             WaitAsync(task, Timeout.InfiniteTimeSpan, cancellationToken);
 
+#if NETCOREAPP
+        public static Task<TResult> WaitAsync<TResult>(Task<TResult> task, TimeSpan timeout, CancellationToken cancellationToken) =>
+            task.WaitAsync(timeout, cancellationToken);
+#else
         public static async Task<TResult> WaitAsync<TResult>(Task<TResult> task, TimeSpan timeout, CancellationToken cancellationToken)
         {
             var tcs = new TaskCompletionSource<TResult>();
@@ -33,5 +38,6 @@ namespace CefSharp.Internals
                 return await (await Task.WhenAny(task, tcs.Task).ConfigureAwait(false)).ConfigureAwait(false);
             }
         }
+#endif
     }
 }
