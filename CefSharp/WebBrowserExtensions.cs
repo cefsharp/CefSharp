@@ -1741,6 +1741,32 @@ namespace CefSharp
         }
 
         /// <summary>
+        /// Evaluates JavaScript in the main frame. The <paramref name="cancellationToken"/> only cancels waiting for the result,
+        /// it cannot stop a script that is already running.
+        /// </summary>
+        /// <remarks>
+        /// If the token is canceled before this method is called, the script is never sent to the render process.
+        /// If it's canceled later, the returned task is canceled and the result is ignored, but the script keeps running.
+        /// </remarks>
+        /// <param name="browser">The browser whose main frame will evaluate the script.</param>
+        /// <param name="script">The JavaScript code to evaluate.</param>
+        /// <param name="cancellationToken">A token that cancels the wait for the script response.</param>
+        /// <param name="timeout">Optional timeout for the evaluation.</param>
+        /// <param name="useImmediatelyInvokedFuncExpression">Whether to wrap the script in a self-executing function.</param>
+        /// <returns>A task that yields the script response or is canceled if the caller stops waiting.</returns>
+        public static Task<JavascriptResponse> EvaluateScriptAsync(this IChromiumWebBrowserBase browser, string script,
+            CancellationToken cancellationToken, TimeSpan? timeout = null, bool useImmediatelyInvokedFuncExpression = false)
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return Task.FromCanceled<JavascriptResponse>(cancellationToken);
+            }
+
+            var evaluation = browser.EvaluateScriptAsync(script, timeout, useImmediatelyInvokedFuncExpression);
+            return cancellationToken.CanBeCanceled ? TaskTimeoutExtensions.WaitAsync(evaluation, cancellationToken) : evaluation;
+        }
+
+        /// <summary>
         /// Evaluate some Javascript code in the context of the MainFrame of the ChromiumWebBrowser. The script will be executed
         /// asynchronously and the method returns a Task encapsulating the response from the Javascript
         /// </summary>
