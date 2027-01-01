@@ -77,9 +77,10 @@ namespace CefSharp.Wpf
         /// </summary>
         private DispatcherTimer tooltipTimer;
         /// <summary>
-        /// Indicates that tooltip updates should be displayed immediately
+        /// Set during load when <see cref="ToolTipService.InitialShowDelayProperty"/> is explicitly zero.
+        /// A null tooltip timer alone is ambiguous because it can also mean the control has not loaded or is disposed.
         /// </summary>
-        private bool tooltipTimerImmediate;
+        private bool showTooltipImmediately;
         /// <summary>
         /// The tool tip
         /// </summary>
@@ -750,7 +751,7 @@ namespace CefSharp.Wpf
                     tooltipTimer.Stop();
                     tooltipTimer = null;
                 }
-                tooltipTimerImmediate = false;
+                showTooltipImmediately = false;
 
                 if (CleanupElement != null)
                 {
@@ -1705,7 +1706,9 @@ namespace CefSharp.Wpf
             var timer = tooltipTimer;
             if (timer == null)
             {
-                if (tooltipTimerImmediate && !IsDisposed)
+                // Ignore updates before initialization and after disposal. A loaded control with a zero
+                // delay is the only case where the absence of a timer means the tooltip should be shown now.
+                if (showTooltipImmediately && !IsDisposed)
                 {
                     OpenOrCloseToolTip(newValue);
                 }
@@ -2171,6 +2174,7 @@ namespace CefSharp.Wpf
         /// <param name="routedEventArgs">The <see cref="RoutedEventArgs"/> instance containing the event data.</param>
         private void OnLoaded(object sender, RoutedEventArgs routedEventArgs)
         {
+            // Loaded can fire again after the control has been unloaded, so discard any timer from the previous load.
             if (tooltipTimer != null)
             {
                 tooltipTimer.Tick -= OnTooltipTimerTick;
@@ -2191,7 +2195,9 @@ namespace CefSharp.Wpf
                 tooltipTimer.IsEnabled = false;
             }
 
-            tooltipTimerImmediate = initialShowDelay == 0;
+            showTooltipImmediately = initialShowDelay == 0;
+
+            // TooltipText can change before Loaded; process the current value now that the delay behavior is known.
             OnTooltipTextChanged(null, TooltipText);
 
             //Initial value for screen location
