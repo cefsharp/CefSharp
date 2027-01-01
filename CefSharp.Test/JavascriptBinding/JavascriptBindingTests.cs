@@ -422,7 +422,7 @@ namespace CefSharp.Test.JavascriptBinding
             }
 
             protected override bool OnBeforePopup(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame,
-                string targetUrl, string targetFrameName, WindowOpenDisposition targetDisposition, bool userGesture,
+                int popupId, string targetUrl, string targetFrameName, WindowOpenDisposition targetDisposition, bool userGesture,
                 IPopupFeatures popupFeatures, IWindowInfo windowInfo, IBrowserSettings browserSettings,
                 ref bool noJavascriptAccess, out IWebBrowser newBrowser)
             {
