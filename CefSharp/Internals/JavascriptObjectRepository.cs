@@ -706,7 +706,6 @@ namespace CefSharp.Internals
 
                     foreach (var methodInfo in type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.FlattenHierarchy))
                     {
-                        // Type objects can not be serialized.
                         if (methodInfo.IsSpecialName || Attribute.IsDefined(methodInfo, typeof(JavascriptIgnoreAttribute)))
                         {
                             continue;
