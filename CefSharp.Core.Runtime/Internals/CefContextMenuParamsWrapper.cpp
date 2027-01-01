@@ -58,6 +58,13 @@ namespace CefSharp
             return _wrappedInfo->HasImageContents();
         }
 
+        String^ CefContextMenuParamsWrapper::TitleText::get()
+        {
+            ThrowIfDisposed();
+
+            return StringUtils::ToClr(_wrappedInfo->GetTitleText());
+        }
+
         String^ CefContextMenuParamsWrapper::PageUrl::get()
         {
             ThrowIfDisposed();

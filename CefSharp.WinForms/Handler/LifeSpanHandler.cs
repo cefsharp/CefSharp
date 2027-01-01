@@ -19,6 +19,7 @@ namespace CefSharp.WinForms.Handler
     /// <param name="chromiumWebBrowser">the ChromiumWebBrowser control</param>
     /// <param name="browser">The browser instance that launched this popup.</param>
     /// <param name="frame">The HTML frame that launched this popup.</param>
+    /// <param name="popupId">The unique identifier for the popup.</param>
     /// <param name="targetUrl">The URL of the popup content. (This may be empty/null)</param>
     /// <param name="targetFrameName">The name of the popup. (This may be empty/null)</param>
     /// <param name="targetDisposition">The value indicates where the user intended to
@@ -27,7 +28,7 @@ namespace CefSharp.WinForms.Handler
     /// (e.g. clicking a link) or false if the popup opened automatically (e.g. via the DomContentLoaded event).</param>
     /// <param name="browserSettings">browser settings, defaults to source browsers</param>
     /// <returns>To cancel creation of the popup return true otherwise return false.</returns>
-    public delegate PopupCreation OnBeforePopupCreatedDelegate(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, string targetUrl, string targetFrameName, WindowOpenDisposition targetDisposition, bool userGesture, IBrowserSettings browserSettings);
+    public delegate PopupCreation OnBeforePopupCreatedDelegate(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, int popupId, string targetUrl, string targetFrameName, WindowOpenDisposition targetDisposition, bool userGesture, IBrowserSettings browserSettings);
 
     /// <summary>
     /// Called when the <see cref="ChromiumHostControl"/> has been created.
@@ -190,11 +191,11 @@ namespace CefSharp.WinForms.Handler
         /// <remarks>
         /// NOTE: DevTools popups DO NOT trigger OnBeforePopup.
         /// </remarks>
-        protected override bool OnBeforePopup(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, string targetUrl, string targetFrameName, WindowOpenDisposition targetDisposition, bool userGesture, IPopupFeatures popupFeatures, IWindowInfo windowInfo, IBrowserSettings browserSettings, ref bool noJavascriptAccess, out IWebBrowser newBrowser)
+        protected override bool OnBeforePopup(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, int popupId, string targetUrl, string targetFrameName, WindowOpenDisposition targetDisposition, bool userGesture, IPopupFeatures popupFeatures, IWindowInfo windowInfo, IBrowserSettings browserSettings, ref bool noJavascriptAccess, out IWebBrowser newBrowser)
         {
             newBrowser = null;
 
-            PopupCreation userAction = onBeforePopupCreated?.Invoke(chromiumWebBrowser, browser, frame, targetUrl, targetFrameName, targetDisposition, userGesture, browserSettings) ?? PopupCreation.Continue;
+            PopupCreation userAction = onBeforePopupCreated?.Invoke(chromiumWebBrowser, browser, frame, popupId, targetUrl, targetFrameName, targetDisposition, userGesture, browserSettings) ?? PopupCreation.Continue;
 
             //Cancel popup creation
             if(userAction == PopupCreation.Cancel)

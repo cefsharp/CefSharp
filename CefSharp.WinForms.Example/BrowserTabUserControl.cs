@@ -72,7 +72,7 @@ namespace CefSharp.WinForms.Example
             //This example also demonstrates docking DevTools in a SplitPanel
             browser.LifeSpanHandler = CefSharp.WinForms.Handler.LifeSpanHandler
                 .Create()
-                .OnBeforePopupCreated((chromiumWebBrowser, b, frame, targetUrl, targetFrameName, targetDisposition, userGesture, browserSettings) =>
+                .OnBeforePopupCreated((chromiumWebBrowser, b, frame, popupId, targetUrl, targetFrameName, targetDisposition, userGesture, browserSettings) =>
                 {
                     //Can cancel opening popup based on Url if required.
                     if(targetUrl?.StartsWith(CefExample.BaseUrl + "/cancelme.html") == true)

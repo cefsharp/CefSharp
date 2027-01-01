@@ -963,6 +963,7 @@ namespace CefSharp.Test.JavascriptBinding
                 IWebBrowser chromiumWebBrowser,
                 IBrowser browser,
                 IFrame frame,
+                int popupId,
                 string targetUrl,
                 string targetFrameName,
                 WindowOpenDisposition targetDisposition,

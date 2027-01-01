@@ -130,9 +130,9 @@ namespace CefSharp.Handler
         }
 
         /// <inheritdoc/>
-        bool ILifeSpanHandler.OnBeforePopup(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, string targetUrl, string targetFrameName, WindowOpenDisposition targetDisposition, bool userGesture, IPopupFeatures popupFeatures, IWindowInfo windowInfo, IBrowserSettings browserSettings, ref bool noJavascriptAccess, out IWebBrowser newBrowser)
+        bool ILifeSpanHandler.OnBeforePopup(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, int popupId, string targetUrl, string targetFrameName, WindowOpenDisposition targetDisposition, bool userGesture, IPopupFeatures popupFeatures, IWindowInfo windowInfo, IBrowserSettings browserSettings, ref bool noJavascriptAccess, out IWebBrowser newBrowser)
         {
-            return OnBeforePopup(chromiumWebBrowser, browser, frame, targetUrl, targetFrameName, targetDisposition, userGesture, popupFeatures, windowInfo, browserSettings, ref noJavascriptAccess, out newBrowser);
+            return OnBeforePopup(chromiumWebBrowser, browser, frame, popupId, targetUrl, targetFrameName, targetDisposition, userGesture, popupFeatures, windowInfo, browserSettings, ref noJavascriptAccess, out newBrowser);
         }
 
         /// <summary>
@@ -141,6 +141,7 @@ namespace CefSharp.Handler
         /// <param name="chromiumWebBrowser">the ChromiumWebBrowser control</param>
         /// <param name="browser">The browser instance that launched this popup.</param>
         /// <param name="frame">The HTML frame that launched this popup.</param>
+        /// <param name="popupId">The unique identifier for the popup.</param>
         /// <param name="targetUrl">The URL of the popup content. (This may be empty/null)</param>
         /// <param name="targetFrameName">The name of the popup. (This may be empty/null)</param>
         /// <param name="targetDisposition">The value indicates where the user intended to
@@ -169,11 +170,29 @@ namespace CefSharp.Handler
         /// Same can be applied for hosting the popup in a TAB.
         /// This method is still EXPERIMENTAL and will likely require upstream bug fixes in CEF (https://github.com/chromiumembedded/cef).
         /// </remarks>
-        protected virtual bool OnBeforePopup(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, string targetUrl, string targetFrameName, WindowOpenDisposition targetDisposition, bool userGesture, IPopupFeatures popupFeatures, IWindowInfo windowInfo, IBrowserSettings browserSettings, ref bool noJavascriptAccess, out IWebBrowser newBrowser)
+        protected virtual bool OnBeforePopup(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, int popupId, string targetUrl, string targetFrameName, WindowOpenDisposition targetDisposition, bool userGesture, IPopupFeatures popupFeatures, IWindowInfo windowInfo, IBrowserSettings browserSettings, ref bool noJavascriptAccess, out IWebBrowser newBrowser)
         {
             newBrowser = null;
 
             return false;
+        }
+
+        /// <inheritdoc/>
+        void ILifeSpanHandler.OnBeforePopupAborted(IWebBrowser chromiumWebBrowser, IBrowser browser, int popupId)
+        {
+            OnBeforePopupAborted(chromiumWebBrowser, browser, popupId);
+        }
+
+        /// <summary>
+        /// Called if a new popup browser is aborted. This occurs when popup creation fails
+        /// before <see cref="OnAfterCreated(IWebBrowser, IBrowser)"/> is called.
+        /// </summary>
+        /// <param name="chromiumWebBrowser">the ChromiumWebBrowser control</param>
+        /// <param name="browser">The browser instance that launched the popup.</param>
+        /// <param name="popupId">The unique identifier for the popup.</param>
+        protected virtual void OnBeforePopupAborted(IWebBrowser chromiumWebBrowser, IBrowser browser, int popupId)
+        {
+
         }
     }
 }
