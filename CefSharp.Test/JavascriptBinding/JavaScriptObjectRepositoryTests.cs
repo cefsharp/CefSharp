@@ -41,10 +41,16 @@ namespace CefSharp.Test.JavascriptBinding
         private class StaticMethodBoundObject : StaticMethodBaseObject
         {
             public static int StaticMethodCallCount { get; private set; }
+            public static int StaticOverloadCallCount { get; private set; }
 
             public static void ResetStaticMethodCallCount()
             {
                 StaticMethodCallCount = 0;
+            }
+
+            public static void ResetStaticOverloadCallCount()
+            {
+                StaticOverloadCallCount = 0;
             }
 
             public static string StaticMethod()
@@ -56,11 +62,15 @@ namespace CefSharp.Test.JavascriptBinding
 
             public static string StaticOverload()
             {
+                StaticOverloadCallCount++;
+
                 return "static";
             }
 
             public static string StaticOverload(int value)
             {
+                StaticOverloadCallCount++;
+
                 return value.ToString();
             }
 
@@ -162,7 +172,42 @@ namespace CefSharp.Test.JavascriptBinding
         }
 
         [Fact]
-        public void ShouldOnlyExposeSupportedStaticMethodDiagnosticsAndPreserveInstanceMethods()
+        public async Task StaticOverloadsShouldExposeOneDiagnosticFunctionRegardlessOfArguments()
+        {
+            StaticMethodBoundObject.ResetStaticOverloadCallCount();
+            IJavascriptObjectRepositoryInternal javascriptObjectRepository = new JavascriptObjectRepository();
+
+            Register(javascriptObjectRepository, "bound", new StaticMethodBoundObject());
+
+            var boundObject = Assert.Single(javascriptObjectRepository.GetObjects("example.com", new List<string> { "bound" }));
+            var method = Assert.Single(boundObject.Methods, m => m.JavascriptName == "staticOverload");
+            Assert.True(method.IsStatic);
+
+            var noArgumentResult = javascriptObjectRepository.TryCallMethod(boundObject.Id, "staticOverload", new object[0]);
+            var oneArgumentResult = await javascriptObjectRepository.TryCallMethodAsync(boundObject.Id, "staticOverload", new object[] { 10 });
+
+            Assert.False(noArgumentResult.Success);
+            Assert.Contains("Cannot call static .NET method", noArgumentResult.Exception);
+            Assert.False(oneArgumentResult.Success);
+            Assert.Contains("Cannot call static .NET method", oneArgumentResult.Exception);
+            Assert.Equal(0, StaticMethodBoundObject.StaticOverloadCallCount);
+        }
+
+        [Fact]
+        public void ShouldExcludeUnsupportedStaticMethods()
+        {
+            IJavascriptObjectRepositoryInternal javascriptObjectRepository = new JavascriptObjectRepository();
+
+            Register(javascriptObjectRepository, "bound", new StaticMethodBoundObject());
+
+            var boundObject = Assert.Single(javascriptObjectRepository.GetObjects("example.com", new List<string> { "bound" }));
+            Assert.DoesNotContain(boundObject.Methods, m => m.JavascriptName == "ignoredStaticMethod");
+            Assert.DoesNotContain(boundObject.Methods, m => m.JavascriptName == "typeReturningStaticMethod");
+            Assert.DoesNotContain(boundObject.Methods, m => m.JavascriptName == "privateStaticMethod");
+        }
+
+        [Fact]
+        public void InstanceMethodShouldWinStaticMethodNameCollision()
         {
             StaticMethodBoundObject.ResetStaticMethodCallCount();
             IJavascriptObjectRepositoryInternal javascriptObjectRepository = new JavascriptObjectRepository();
@@ -170,12 +215,8 @@ namespace CefSharp.Test.JavascriptBinding
             Register(javascriptObjectRepository, "bound", new StaticMethodBoundObject());
 
             var boundObject = Assert.Single(javascriptObjectRepository.GetObjects("example.com", new List<string> { "bound" }));
-            Assert.Single(boundObject.Methods, m => m.JavascriptName == "staticOverload");
-            Assert.DoesNotContain(boundObject.Methods, m => m.JavascriptName == "ignoredStaticMethod");
-            Assert.DoesNotContain(boundObject.Methods, m => m.JavascriptName == "typeReturningStaticMethod");
-            Assert.DoesNotContain(boundObject.Methods, m => m.JavascriptName == "privateStaticMethod");
-            Assert.Single(boundObject.Methods, m => m.JavascriptName == "sharedName");
-
+            var method = Assert.Single(boundObject.Methods, m => m.JavascriptName == "sharedName");
+            Assert.False(method.IsStatic);
             var result = javascriptObjectRepository.TryCallMethod(boundObject.Id, "sharedName", new object[0]);
             Assert.True(result.Success);
             Assert.Equal("instance", result.ReturnValue);
