@@ -36,7 +36,7 @@ namespace CefSharp
 
             gcroot<RegisterBoundObjectRegistry^> _registerBoundObjectRegistry;
 
-            static bool IsJavascriptBindingApiAllowed(JavascriptBindingSettings^ javascriptBindingSettings, CefRefPtr<CefFrame> frame);
+            static bool IsJavascriptBindingApiAllowed(JavascriptBindingSettings^ javascriptBindingSettings, CefRefPtr<CefV8Context> context);
 
             static JavascriptBindingSettings^ JavascriptBindingSettingsFactory(int _)
             {

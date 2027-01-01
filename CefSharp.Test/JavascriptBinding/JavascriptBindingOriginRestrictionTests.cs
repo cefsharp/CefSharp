@@ -314,6 +314,65 @@ namespace CefSharp.Test.JavascriptBinding
         }
 
         /// <summary>
+        /// A sandboxed iframe must not inherit trust from its allowlisted HTTPS URL.
+        /// </summary>
+        [Fact]
+        public async Task SandboxedIframeWithAllowlistedHttpsUrlShouldNotAccessBindingApi()
+        {
+            AssertInitialLoadComplete();
+
+            enableBindingApi = true;
+            allowOrigins = new[] { "https://trusted.example" };
+
+            var api = new PrivilegedApi();
+#if NETCOREAPP
+            Browser.JavascriptObjectRepository.Register("privilegedApi", api);
+#else
+            Browser.JavascriptObjectRepository.Register("privilegedApi", api, isAsync: true);
+#endif
+
+            const string iframeHtml = @"<html><body><script>
+                parent.postMessage({
+                    origin: window.origin,
+                    bindingAvailable: typeof CefSharp !== 'undefined'
+                }, '*');
+            </script></body></html>";
+
+            Cef.GetGlobalRequestContext().RegisterSchemeHandlerFactory(
+                "https",
+                "trusted.example",
+                new StaticHtmlSchemeHandlerFactory(iframeHtml));
+
+            var pageWithSandboxedIframe = CreateHtmlContent(@"
+                <div id='main-result'>Waiting for iframe...</div>
+                <script>
+                    window.addEventListener('message', function(e) {
+                        if (e.data && typeof e.data.bindingAvailable === 'boolean') {
+                            document.getElementById('main-result').textContent =
+                                'origin=' + e.data.origin + ';binding=' + e.data.bindingAvailable;
+                        }
+                    });
+                </script>
+                <iframe sandbox='allow-scripts' src='https://trusted.example/sandboxed.html'></iframe>");
+
+            await Browser.LoadUrlAsync("data:text/html," + Uri.EscapeDataString(pageWithSandboxedIframe));
+            JavascriptResponse result = null;
+            for (var i = 0; i < 20; i++)
+            {
+                result = await Browser.EvaluateScriptAsync("document.getElementById('main-result').textContent");
+                if (result.Success && result.Result?.ToString().StartsWith("origin=", StringComparison.Ordinal) == true)
+                {
+                    break;
+                }
+                await Task.Delay(100);
+            }
+            output.WriteLine($"Sandboxed HTTPS iframe result: {result.Result}");
+
+            Assert.Equal("origin=null;binding=false", result.Result?.ToString());
+            Assert.Equal(0, api.MethodCallCount);
+        }
+
+        /// <summary>
         /// Case 2: about:blank detection
         /// 
         /// Test that about:blank URLs are properly blocked when origins are restricted.
