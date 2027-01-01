@@ -6,6 +6,7 @@ using CefSharp.Example.ModelBinding;
 using CefSharp.Internals;
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Xunit;
 
 internal class NoNamespaceClass
@@ -29,6 +30,69 @@ namespace CefSharp.Test.JavascriptBinding
 {  
     public class JavaScriptObjectRepositoryTests
     {
+        private class StaticMethodBaseObject
+        {
+            public static string InheritedStaticMethod()
+            {
+                return "static";
+            }
+        }
+
+        private class StaticMethodBoundObject : StaticMethodBaseObject
+        {
+            public static int StaticMethodCallCount { get; private set; }
+
+            public static void ResetStaticMethodCallCount()
+            {
+                StaticMethodCallCount = 0;
+            }
+
+            public static string StaticMethod()
+            {
+                StaticMethodCallCount++;
+
+                return "static";
+            }
+
+            public static string StaticOverload()
+            {
+                return "static";
+            }
+
+            public static string StaticOverload(int value)
+            {
+                return value.ToString();
+            }
+
+            [JavascriptIgnore]
+            public static string IgnoredStaticMethod()
+            {
+                return "ignored";
+            }
+
+            public static Type TypeReturningStaticMethod()
+            {
+                return typeof(string);
+            }
+
+            private static string PrivateStaticMethod()
+            {
+                return "private";
+            }
+
+            public static string SharedName(int value)
+            {
+                StaticMethodCallCount++;
+
+                return value.ToString();
+            }
+
+            public string SharedName()
+            {
+                return "instance";
+            }
+        }
+
         [Fact]
         public void ShouldRegisterJavascriptObjectBindWhenNamespaceIsNull()
         {
@@ -57,6 +121,65 @@ namespace CefSharp.Test.JavascriptBinding
             var result = javascriptObjectRepository.TryCallMethod(100, "getExampleString", new object[0]);
             Assert.False(result.Success);
             Assert.StartsWith("Object Not Found Matching Id", result.Exception);
+        }
+
+        [Fact]
+        public async Task ShouldExposeStaticMethodDiagnosticByDefault()
+        {
+            StaticMethodBoundObject.ResetStaticMethodCallCount();
+            IJavascriptObjectRepositoryInternal javascriptObjectRepository = new JavascriptObjectRepository();
+
+            Register(javascriptObjectRepository, "bound", new StaticMethodBoundObject());
+
+            var boundObject = Assert.Single(javascriptObjectRepository.GetObjects("example.com", new List<string> { "bound" }));
+            var method = Assert.Single(boundObject.Methods, m => m.JavascriptName == "staticMethod");
+            Assert.True(method.IsStatic);
+            Assert.True(Assert.Single(boundObject.Methods, m => m.JavascriptName == "inheritedStaticMethod").IsStatic);
+
+            var result = javascriptObjectRepository.TryCallMethod(boundObject.Id, "staticMethod", new object[0]);
+            Assert.False(result.Success);
+            Assert.Contains("Cannot call static .NET method", result.Exception);
+
+            result = await javascriptObjectRepository.TryCallMethodAsync(boundObject.Id, "staticMethod", new object[0]);
+            Assert.False(result.Success);
+            Assert.Contains("Cannot call static .NET method", result.Exception);
+            Assert.Equal(0, StaticMethodBoundObject.StaticMethodCallCount);
+        }
+
+        [Fact]
+        public void ShouldNotExposeStaticMethodDiagnosticWhenDisabled()
+        {
+            IJavascriptObjectRepositoryInternal javascriptObjectRepository = new JavascriptObjectRepository();
+
+            Register(
+                javascriptObjectRepository,
+                "bound",
+                new StaticMethodBoundObject(),
+                new BindingOptions { EnableStaticMethodDiagnostics = false });
+
+            var boundObject = Assert.Single(javascriptObjectRepository.GetObjects("example.com", new List<string> { "bound" }));
+            Assert.DoesNotContain(boundObject.Methods, m => m.JavascriptName == "staticMethod");
+        }
+
+        [Fact]
+        public void ShouldOnlyExposeSupportedStaticMethodDiagnosticsAndPreserveInstanceMethods()
+        {
+            StaticMethodBoundObject.ResetStaticMethodCallCount();
+            IJavascriptObjectRepositoryInternal javascriptObjectRepository = new JavascriptObjectRepository();
+
+            Register(javascriptObjectRepository, "bound", new StaticMethodBoundObject());
+
+            var boundObject = Assert.Single(javascriptObjectRepository.GetObjects("example.com", new List<string> { "bound" }));
+            Assert.Single(boundObject.Methods, m => m.JavascriptName == "staticOverload");
+            Assert.DoesNotContain(boundObject.Methods, m => m.JavascriptName == "ignoredStaticMethod");
+            Assert.DoesNotContain(boundObject.Methods, m => m.JavascriptName == "typeReturningStaticMethod");
+            Assert.DoesNotContain(boundObject.Methods, m => m.JavascriptName == "privateStaticMethod");
+            Assert.Single(boundObject.Methods, m => m.JavascriptName == "sharedName");
+
+            var result = javascriptObjectRepository.TryCallMethod(boundObject.Id, "sharedName", new object[0]);
+            Assert.True(result.Success);
+            Assert.Equal("instance", result.ReturnValue);
+            Assert.Equal(0, StaticMethodBoundObject.StaticMethodCallCount);
         }
 
 #if !NETCOREAPP
@@ -88,6 +211,19 @@ namespace CefSharp.Test.JavascriptBinding
             Assert.Equal(100, Convert.ToInt32(getResult));
         }
 #endif
+
+        private static void Register(
+            IJavascriptObjectRepositoryInternal javascriptObjectRepository,
+            string name,
+            object value,
+            BindingOptions options = null)
+        {
+#if NETCOREAPP
+            javascriptObjectRepository.Register(name, value, options);
+#else
+            javascriptObjectRepository.Register(name, value, true, options);
+#endif
+        }
     }
 
 }
