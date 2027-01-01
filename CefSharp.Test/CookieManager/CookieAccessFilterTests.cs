@@ -126,6 +126,11 @@ namespace CefSharp.Test.CookieManager
             Assert.Equal(expected.OrderBy(cookie => cookie), actualCookies.OrderBy(cookie => cookie));
         }
 
+        private static void AssertCookiesEqual(IEnumerable<string> expected, IEnumerable<string> actual)
+        {
+            Assert.Equal(expected.OrderBy(cookie => cookie), actual.OrderBy(cookie => cookie));
+        }
+
         private static void AssertCookiesEqual(IEnumerable<string> expected, IEnumerable<Cookie> actual)
         {
             Assert.Equal(expected.OrderBy(cookie => cookie),
