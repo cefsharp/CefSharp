@@ -7,6 +7,7 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
+using System.IO;
 using System.Runtime.CompilerServices;
 
 namespace CefSharp.Internals
@@ -67,6 +68,46 @@ namespace CefSharp.Internals
                     throw new Exception(settingName + " now requires an absolute path, the path provided is non-absolute. You can use System.IO.Path.GetFullPath to obtain an absolute path. Current value:" + path);
                 }
             }
+        }
+
+        /// <summary>
+        /// Throw when a non-empty cache path is neither the root cache path nor a direct child
+        /// of it. An empty root path is left alone because CEF defaults it to the cache path.
+        /// </summary>
+        /// <param name="cachePath">Profile cache path</param>
+        /// <param name="rootCachePath">Root cache path</param>
+        /// <param name="settingName">Setting name included in the exception message</param>
+        public static void AssertCachePathIsDirectChildOfRoot(string cachePath, string rootCachePath, string settingName)
+        {
+            if (!EnableAssert || string.IsNullOrEmpty(cachePath) || string.IsNullOrEmpty(rootCachePath))
+            {
+                return;
+            }
+
+            var cacheFullPath = TrimTrailingSeparators(Path.GetFullPath(cachePath));
+            var rootFullPath = TrimTrailingSeparators(Path.GetFullPath(rootCachePath));
+
+            if (string.Equals(cacheFullPath, rootFullPath, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            var cacheParentPath = Path.GetDirectoryName(cacheFullPath);
+            if (!string.Equals(cacheParentPath, rootFullPath, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ArgumentException(
+                    settingName + " must be equal to RootCachePath or a direct child directory of it. Current value:" + cachePath);
+            }
+        }
+
+        private static string TrimTrailingSeparators(string path)
+        {
+            while (path.Length > 3 && IsDirectorySeparator(path[path.Length - 1]))
+            {
+                path = path.Substring(0, path.Length - 1);
+            }
+
+            return path;
         }
 
         /// <summary>
