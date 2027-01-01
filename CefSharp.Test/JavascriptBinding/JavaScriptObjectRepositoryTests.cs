@@ -82,6 +82,8 @@ namespace CefSharp.Test.JavascriptBinding
 
             public static Type TypeReturningStaticMethod()
             {
+                StaticMethodCallCount++;
+
                 return typeof(string);
             }
 
@@ -145,12 +147,17 @@ namespace CefSharp.Test.JavascriptBinding
             var method = Assert.Single(boundObject.Methods, m => m.JavascriptName == "staticMethod");
             Assert.True(method.IsStatic);
             Assert.True(Assert.Single(boundObject.Methods, m => m.JavascriptName == "inheritedStaticMethod").IsStatic);
+            Assert.True(Assert.Single(boundObject.Methods, m => m.JavascriptName == "typeReturningStaticMethod").IsStatic);
 
             var result = javascriptObjectRepository.TryCallMethod(boundObject.Id, "staticMethod", new object[0]);
             Assert.False(result.Success);
             Assert.Contains("Cannot call static .NET method", result.Exception);
 
             result = await javascriptObjectRepository.TryCallMethodAsync(boundObject.Id, "staticMethod", new object[0]);
+            Assert.False(result.Success);
+            Assert.Contains("Cannot call static .NET method", result.Exception);
+
+            result = javascriptObjectRepository.TryCallMethod(boundObject.Id, "typeReturningStaticMethod", new object[0]);
             Assert.False(result.Success);
             Assert.Contains("Cannot call static .NET method", result.Exception);
             Assert.Equal(0, StaticMethodBoundObject.StaticMethodCallCount);
@@ -202,7 +209,6 @@ namespace CefSharp.Test.JavascriptBinding
 
             var boundObject = Assert.Single(javascriptObjectRepository.GetObjects("example.com", new List<string> { "bound" }));
             Assert.DoesNotContain(boundObject.Methods, m => m.JavascriptName == "ignoredStaticMethod");
-            Assert.DoesNotContain(boundObject.Methods, m => m.JavascriptName == "typeReturningStaticMethod");
             Assert.DoesNotContain(boundObject.Methods, m => m.JavascriptName == "privateStaticMethod");
         }
 
