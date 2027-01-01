@@ -222,7 +222,7 @@ namespace CefSharp
 
             auto result = handler->OnBeforePopup(
                 _browserControl, browserWrapper,
-                %frameWrapper, StringUtils::ToClr(target_url),
+                %frameWrapper, popup_id, StringUtils::ToClr(target_url),
                 StringUtils::ToClr(target_frame_name),
                 (CefSharp::WindowOpenDisposition)target_disposition,
                 user_gesture, %popupFeaturesWrapper,
@@ -279,7 +279,16 @@ namespace CefSharp
             {
                 auto browserWrapper = GetBrowserWrapper(browser->GetIdentifier(), browser->IsPopup());
 
-                handler->OnBeforePopupAborted(_browserControl, browserWrapper, popupId);
+                if (browserWrapper == nullptr)
+                {
+                    CefBrowserWrapper browserWrapper(browser);
+
+                    handler->OnBeforePopupAborted(_browserControl, %browserWrapper, popupId);
+                }
+                else
+                {
+                    handler->OnBeforePopupAborted(_browserControl, browserWrapper, popupId);
+                }
             }
         }
 
@@ -1344,7 +1353,16 @@ namespace CefSharp
                 auto browserWrapper = GetBrowserWrapper(browser->GetIdentifier(), browser->IsPopup());
                 CefFrameWrapper frameWrapper(frame);
 
-                handler->OnFrameDestroyed(_browserControl, browserWrapper, %frameWrapper);
+                if (browserWrapper == nullptr)
+                {
+                    CefBrowserWrapper browserWrapper(browser);
+
+                    handler->OnFrameDestroyed(_browserControl, %browserWrapper, %frameWrapper);
+                }
+                else
+                {
+                    handler->OnFrameDestroyed(_browserControl, browserWrapper, %frameWrapper);
+                }
             }
         }
 

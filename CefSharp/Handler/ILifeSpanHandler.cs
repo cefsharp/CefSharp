@@ -16,6 +16,7 @@ namespace CefSharp
         /// <param name="chromiumWebBrowser">the ChromiumWebBrowser control</param>
         /// <param name="browser">The browser instance that launched this popup.</param>
         /// <param name="frame">The HTML frame that launched this popup.</param>
+        /// <param name="popupId">The unique identifier for the popup.</param>
         /// <param name="targetUrl">The URL of the popup content. (This may be empty/null)</param>
         /// <param name="targetFrameName">The name of the popup. (This may be empty/null)</param>
         /// <param name="targetDisposition">The value indicates where the user intended to
@@ -44,7 +45,7 @@ namespace CefSharp
         /// Same can be applied for hosting the popup in a TAB.
         /// This method is still EXPERIMENTAL and will likely require upstream bug fixes in CEF (https://github.com/chromiumembedded/cef).
         /// </remarks>
-        bool OnBeforePopup(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, string targetUrl, string targetFrameName, WindowOpenDisposition targetDisposition, bool userGesture, IPopupFeatures popupFeatures, IWindowInfo windowInfo, IBrowserSettings browserSettings, ref bool noJavascriptAccess, out IWebBrowser newBrowser);
+        bool OnBeforePopup(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, int popupId, string targetUrl, string targetFrameName, WindowOpenDisposition targetDisposition, bool userGesture, IPopupFeatures popupFeatures, IWindowInfo windowInfo, IBrowserSettings browserSettings, ref bool noJavascriptAccess, out IWebBrowser newBrowser);
 
         /// <summary>
         /// Called if a new popup browser is aborted. This occurs when popup creation fails
