@@ -77,6 +77,11 @@ namespace CefSharp.Wpf
         /// </summary>
         private DispatcherTimer tooltipTimer;
         /// <summary>
+        /// Set during load when <see cref="ToolTipService.InitialShowDelayProperty"/> is explicitly zero.
+        /// A null tooltip timer alone is ambiguous because it can also mean the control has not loaded or is disposed.
+        /// </summary>
+        private bool showTooltipImmediately;
+        /// <summary>
         /// The tool tip
         /// </summary>
         private ToolTip toolTip;
@@ -746,6 +751,7 @@ namespace CefSharp.Wpf
                     tooltipTimer.Stop();
                     tooltipTimer = null;
                 }
+                showTooltipImmediately = false;
 
                 if (CleanupElement != null)
                 {
@@ -1690,16 +1696,23 @@ namespace CefSharp.Wpf
         /// <param name="newValue">new value</param>
         protected virtual void OnTooltipTextChanged(string oldValue, string newValue)
         {
-            var timer = tooltipTimer;
-            if (timer == null)
-            {
-                return;
-            }
-
             // There are cases where oldValue is null and newValue is string.Empty
             // and vice versa, simply ignore when string.IsNullOrEmpty for both.
             if (string.IsNullOrEmpty(oldValue) && string.IsNullOrEmpty(newValue))
             {
+                return;
+            }
+
+            var timer = tooltipTimer;
+            if (timer == null)
+            {
+                // Ignore updates before initialization and after disposal. A loaded control with a zero
+                // delay is the only case where the absence of a timer means the tooltip should be shown now.
+                if (showTooltipImmediately && !IsDisposed)
+                {
+                    OpenOrCloseToolTip(newValue);
+                }
+
                 return;
             }
 
@@ -2161,14 +2174,31 @@ namespace CefSharp.Wpf
         /// <param name="routedEventArgs">The <see cref="RoutedEventArgs"/> instance containing the event data.</param>
         private void OnLoaded(object sender, RoutedEventArgs routedEventArgs)
         {
-            // TODO: Consider making the delay here configurable.
-            tooltipTimer = new DispatcherTimer(
-                TimeSpan.FromSeconds(0.5),
-                DispatcherPriority.Render,
-                OnTooltipTimerTick,
-                Dispatcher
-                );
-            tooltipTimer.IsEnabled = false;
+            // Loaded can fire again after the control has been unloaded, so discard any timer from the previous load.
+            if (tooltipTimer != null)
+            {
+                tooltipTimer.Tick -= OnTooltipTimerTick;
+                tooltipTimer.Stop();
+                tooltipTimer = null;
+            }
+
+            var initialShowDelay = ToolTipService.GetInitialShowDelay(this);
+
+            if (initialShowDelay > 0)
+            {
+                tooltipTimer = new DispatcherTimer(
+                    TimeSpan.FromMilliseconds(initialShowDelay),
+                    DispatcherPriority.Render,
+                    OnTooltipTimerTick,
+                    Dispatcher
+                    );
+                tooltipTimer.IsEnabled = false;
+            }
+
+            showTooltipImmediately = initialShowDelay == 0;
+
+            // TooltipText can change before Loaded; process the current value now that the delay behavior is known.
+            OnTooltipTextChanged(null, TooltipText);
 
             //Initial value for screen location
             browserScreenLocation = GetBrowserScreenLocation();
