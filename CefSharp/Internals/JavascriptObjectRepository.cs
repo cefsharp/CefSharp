@@ -307,6 +307,8 @@ namespace CefSharp.Internals
 
             try
             {
+                // Static placeholders must fail before binding parameters or invoking interceptors,
+                // which could otherwise mask the diagnostic or reject the call for an unrelated reason.
                 if (method.IsStatic)
                 {
                     throw new InvalidOperationException(CreateStaticMethodExceptionMessage(obj.Value.GetType(), method.ManagedName));
@@ -446,6 +448,8 @@ namespace CefSharp.Internals
 
             try
             {
+                // Static placeholders must fail before binding parameters or invoking interceptors,
+                // which could otherwise mask the diagnostic or reject the call for an unrelated reason.
                 if (method.IsStatic)
                 {
                     throw new InvalidOperationException(CreateStaticMethodExceptionMessage(obj.Value.GetType(), method.ManagedName));
@@ -714,6 +718,8 @@ namespace CefSharp.Internals
                         var jsMethod = CreateJavaScriptMethod(methodInfo, nameConverter);
                         if (methodNames.Add(jsMethod.JavascriptName))
                         {
+                            // The repository guards reject static placeholders before reaching this delegate.
+                            // Keep it throwing defensively so the static target can never be invoked accidentally.
                             jsMethod.Function = (o, parameters) => throw new InvalidOperationException(
                                 CreateStaticMethodExceptionMessage(type, methodInfo.Name));
                             obj.Methods.Add(jsMethod);
