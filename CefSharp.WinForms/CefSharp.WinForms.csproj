@@ -27,6 +27,9 @@
     <Compile Include="..\CefSharp\Internals\Partial\ChromiumWebBrowser.Partial.cs">
       <Link>ChromiumWebBrowser.Partial.cs</Link>
     </Compile>
+    <Compile Include="..\CefSharp\Internals\Partial\ChromiumWebBrowserState.cs">
+      <Link>ChromiumWebBrowserState.cs</Link>
+    </Compile>
     <Compile Update="Host\ChromiumHostControl.cs" />
     <Compile Update="ChromiumWebBrowser.cs" />
 	

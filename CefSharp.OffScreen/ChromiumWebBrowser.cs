@@ -5,7 +5,6 @@
 using System;
 using System.Drawing;
 using System.Drawing.Imaging;
-using System.Threading;
 using System.Threading.Tasks;
 using CefSharp.DevTools.Page;
 using CefSharp.Enums;
@@ -25,21 +24,11 @@ namespace CefSharp.OffScreen
     public partial class ChromiumWebBrowser : IRenderWebBrowser
     {
         /// <summary>
-        /// The managed cef browser adapter
-        /// </summary>
-        private IBrowserAdapter managedCefBrowserAdapter;
-
-        /// <summary>
         /// Size of the Chromium viewport.
         /// This must be set to something other than 0x0 otherwise Chromium will not render,
         /// and the ScreenshotAsync task will deadlock.
         /// </summary>
         private Size size = new Size(1366, 768);
-
-        /// <summary>
-        /// Flag to guard the creation of the underlying offscreen browser - only one instance can be created
-        /// </summary>
-        private bool browserCreated;
 
         /// <summary>
         /// When an empty address is passed into the constructor, we defer browser creation
@@ -59,26 +48,6 @@ namespace CefSharp.OffScreen
         private Action<IBrowser> onAfterBrowserCreatedDelegate;
         private float deviceScaleFactor = 1.0f;
 
-        /// <summary>
-        /// Gets a value indicating whether this instance is disposed.
-        /// </summary>
-        /// <value><see langword="true" /> if this instance is disposed; otherwise, <see langword="false" />.</value>
-        public bool IsDisposed
-        {
-            get
-            {
-                return Interlocked.CompareExchange(ref disposeSignaled, 1, 1) == 1;
-            }
-        }
-
-        /// <summary>
-        /// A flag that indicates whether the WebBrowser is initialized (true) or not (false).
-        /// </summary>
-        /// <value><c>true</c> if this instance is browser initialized; otherwise, <c>false</c>.</value>
-        public bool IsBrowserInitialized
-        {
-            get { return InternalIsBrowserInitialized(); }
-        }
         /// <summary>
         /// A flag that indicates whether the control is currently loading one or more web pages (true) or not (false).
         /// </summary>
@@ -276,18 +245,13 @@ namespace CefSharp.OffScreen
         /// <param name="disposing"><see langword="true" /> to release both managed and unmanaged resources; <see langword="false" /> to release only unmanaged resources.</param>
         protected virtual void Dispose(bool disposing)
         {
-            // Attempt to move the disposeSignaled state from 0 to 1. If successful, we can be assured that
-            // this thread is the first thread to do so, and can safely dispose of the object.
-            if (Interlocked.CompareExchange(ref disposeSignaled, 1, 0) != 0)
+            if (!controlState.TrySetDisposed())
             {
                 return;
             }
 
             if (disposing)
             {
-                CanExecuteJavascriptInMainFrame = false;
-                Interlocked.Exchange(ref browserInitialized, 0);
-
                 //Stop rendering immediately so later on when we dispose of the
                 //RenderHandler no further OnPaint calls take place
                 //Check browser not null as it's possible to call Dispose before it's created
@@ -297,39 +261,12 @@ namespace CefSharp.OffScreen
                 }
 
                 // Don't reference event listeners any longer:
-                AddressChanged = null;
                 BrowserInitialized = null;
-                ConsoleMessage = null;
-                FrameLoadEnd = null;
-                FrameLoadStart = null;
-                LoadError = null;
-                LoadingStateChanged = null;
                 Paint = null;
                 AfterPaint = null;
-                StatusMessage = null;
-                TitleChanged = null;
-                JavascriptMessageReceived = null;
 
-                // Release reference to handlers, except LifeSpanHandler which is done after Disposing
-                // ManagedCefBrowserAdapter otherwise the ILifeSpanHandler.DoClose will not be invoked.
-                // We also leave FocusHandler and override with a NoFocusHandler implementation as
-                // it so we can block taking Focus (we're dispoing afterall). Issue #3715
-                FreeHandlersExceptLifeSpanAndFocus();
-
-                FocusHandler = new NoFocusHandler();
-
-                browser = null;
-                BrowserCore = null;
-
-                if (managedCefBrowserAdapter != null)
-                {
-                    managedCefBrowserAdapter.Dispose();
-                    managedCefBrowserAdapter = null;
-                }
-
-                // LifeSpanHandler is set to null after managedCefBrowserAdapter.Dispose so ILifeSpanHandler.DoClose
-                // is called.
-                LifeSpanHandler = null;
+                FreeCommonResources();
+                FreeBrowserAdapter();
 
                 //Take a copy of the RenderHandler then set to property to null
                 //Before we dispose, reduces the changes of any OnPaint calls
@@ -350,12 +287,12 @@ namespace CefSharp.OffScreen
         /// <exception cref="System.Exception">An instance of the underlying offscreen browser has already been created, this method can only be called once.</exception>
         public void CreateBrowser(IWindowInfo windowInfo = null, IBrowserSettings browserSettings = null)
         {
-            if (browserCreated)
+            ThrowExceptionIfDisposed();
+
+            if (!controlState.TrySetBrowserCreated())
             {
                 throw new Exception("An instance of the underlying offscreen browser has already been created, this method can only be called once.");
             }
-
-            browserCreated = true;
 
             if (browserSettings == null)
             {

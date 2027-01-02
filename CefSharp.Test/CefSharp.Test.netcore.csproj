@@ -63,6 +63,7 @@
     <None Remove="bin/**/*.*" />
     <None Remove="obj/**/*.*" />
     <Compile Remove="obj/**/*.*" />
+    <Compile Include="..\CefSharp\Internals\Partial\ChromiumWebBrowserState.cs" Link="ChromiumWebBrowserState.cs" />
   </ItemGroup>
   
   <ItemGroup>

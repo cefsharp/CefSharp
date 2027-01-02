@@ -63,6 +63,7 @@
     </ItemGroup>
     <ItemGroup>
         <Compile Remove="DevTools\JsonEnumConverterFacts.cs" />
+        <Compile Include="..\CefSharp\Internals\Partial\ChromiumWebBrowserState.cs" Link="ChromiumWebBrowserState.cs" />
     </ItemGroup>
     <ItemGroup>
         <Compile Remove="bin.netcore\**" />

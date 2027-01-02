@@ -52,6 +52,7 @@
 
   <ItemGroup>
     <Compile Include="..\CefSharp\Internals\Partial\ChromiumWebBrowser.Partial.cs" Link="ChromiumWebBrowser.Partial.cs" />
+    <Compile Include="..\CefSharp\Internals\Partial\ChromiumWebBrowserState.cs" Link="ChromiumWebBrowserState.cs" />
   </ItemGroup>
     
 
