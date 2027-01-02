@@ -253,7 +253,7 @@ namespace CefSharp.Test.CookieManager
                 "<html><head><script>document.cookie='name_js=value_js; path=/';</script></head>" +
                 "<body>Cookie access test 1</body></html>";
             private const string SecondPage =
-                "<html><head></head><body>Cookie access test 2</body></html>";
+                "<html><head><script>void 0;</script></head><body>Cookie access test 2</body></html>";
 
             private readonly CookieAccessState state;
 
