@@ -11,6 +11,8 @@ namespace CefSharp
     /// </summary>
     public class BindingOptions
     {
+        private bool enableStaticMethodDiagnostics = true;
+
         /// <summary>
         /// Set of options with the default binding
         /// </summary>
@@ -29,6 +31,20 @@ namespace CefSharp
         /// for logging calls (from js) to .net methods.
         /// </summary>
         public IMethodInterceptor MethodInterceptor { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether public static methods are included in the
+        /// JavaScript object metadata so calls to them fail with a diagnostic error.
+        /// </summary>
+        /// <remarks>
+        /// Static methods are not invoked. Set this property to <c>false</c> to preserve the
+        /// previous behavior where public static methods are not included in the bound object.
+        /// </remarks>
+        public bool EnableStaticMethodDiagnostics
+        {
+            get { return enableStaticMethodDiagnostics; }
+            set { enableStaticMethodDiagnostics = value; }
+        }
 
 #if !NETCOREAPP
         /// <summary>

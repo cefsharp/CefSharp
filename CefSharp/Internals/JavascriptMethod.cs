@@ -42,6 +42,11 @@ namespace CefSharp.Internals
         public bool HasParamArray { get; set; }
 
         /// <summary>
+        /// Gets or sets a value indicating whether this metadata entry represents a public static method.
+        /// </summary>
+        public bool IsStatic { get; set; }
+
+        /// <summary>
         /// Number of Params this function exepects
         /// </summary>
         public int ParameterCount { get; set; }

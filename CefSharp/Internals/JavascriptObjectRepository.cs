@@ -250,11 +250,12 @@ namespace CefSharp.Internals
             jsObject.IsAsync = isAsync;
             jsObject.Binder = options?.Binder;
             jsObject.MethodInterceptor = options?.MethodInterceptor;
+            var enableStaticMethodDiagnostics = options?.EnableStaticMethodDiagnostics ?? true;
 #if !NETCOREAPP
             jsObject.PropertyInterceptor = options?.PropertyInterceptor;
 #endif
 
-            AnalyseObjectForBinding(jsObject, analyseMethods: true, analyseProperties: !isAsync, readPropertyValue: false);
+            AnalyseObjectForBinding(jsObject, analyseMethods: true, analyseProperties: !isAsync, readPropertyValue: false, enableStaticMethodDiagnostics);
         }
 
         /// <inheritdoc/>
@@ -306,6 +307,13 @@ namespace CefSharp.Internals
 
             try
             {
+                // Static placeholders must fail before binding parameters or invoking interceptors,
+                // which could otherwise mask the diagnostic or reject the call for an unrelated reason.
+                if (method.IsStatic)
+                {
+                    throw new InvalidOperationException(CreateStaticMethodExceptionMessage(obj.Value.GetType(), method.ManagedName));
+                }
+
                 //Check if the bound object method contains a ParamArray as the last parameter on the method signature.
                 //NOTE: No additional parameters are permitted after the params keyword in a method declaration,
                 //and only one params keyword is permitted in a method declaration.
@@ -396,7 +404,7 @@ namespace CefSharp.Internals
                     jsObject.Name = "FunctionResult(" + name + ")";
                     jsObject.JavascriptName = jsObject.Name;
 
-                    AnalyseObjectForBinding(jsObject, analyseMethods: false, analyseProperties: true, readPropertyValue: true);
+                    AnalyseObjectForBinding(jsObject, analyseMethods: false, analyseProperties: true, readPropertyValue: true, enableStaticMethodDiagnostics: false);
 
                     result = jsObject;
                 }
@@ -440,6 +448,13 @@ namespace CefSharp.Internals
 
             try
             {
+                // Static placeholders must fail before binding parameters or invoking interceptors,
+                // which could otherwise mask the diagnostic or reject the call for an unrelated reason.
+                if (method.IsStatic)
+                {
+                    throw new InvalidOperationException(CreateStaticMethodExceptionMessage(obj.Value.GetType(), method.ManagedName));
+                }
+
                 //Check if the bound object method contains a ParamArray as the last parameter on the method signature.
                 //NOTE: No additional parameters are permitted after the params keyword in a method declaration,
                 //and only one params keyword is permitted in a method declaration.
@@ -548,7 +563,7 @@ namespace CefSharp.Internals
                     jsObject.Name = "FunctionResult(" + name + ")";
                     jsObject.JavascriptName = jsObject.Name;
 
-                    AnalyseObjectForBinding(jsObject, analyseMethods: false, analyseProperties: true, readPropertyValue: true);
+                    AnalyseObjectForBinding(jsObject, analyseMethods: false, analyseProperties: true, readPropertyValue: true, enableStaticMethodDiagnostics: false);
 
                     result = jsObject;
                 }
@@ -661,7 +676,8 @@ namespace CefSharp.Internals
         /// <param name="analyseMethods">Analyse methods for inclusion in metadata model</param>
         /// <param name="analyseProperties">Analyse properties for inclusion in metadata model</param>
         /// <param name="readPropertyValue">When analysis is done on a property, if true then get it's value for transmission over WCF</param>
-        private void AnalyseObjectForBinding(JavascriptObject obj, bool analyseMethods, bool analyseProperties, bool readPropertyValue)
+        /// <param name="enableStaticMethodDiagnostics">Whether public static methods should be included as error-producing placeholders</param>
+        private void AnalyseObjectForBinding(JavascriptObject obj, bool analyseMethods, bool analyseProperties, bool readPropertyValue, bool enableStaticMethodDiagnostics)
         {
             if (obj.Value == null)
             {
@@ -686,6 +702,33 @@ namespace CefSharp.Internals
 
                     var jsMethod = CreateJavaScriptMethod(methodInfo, nameConverter);
                     obj.Methods.Add(jsMethod);
+                }
+
+                if (enableStaticMethodDiagnostics)
+                {
+                    // JavaScript dispatches by name, not .NET overload signature. Seed the set with
+                    // instance methods so an instance method always wins a static/instance name collision.
+                    var methodNames = new HashSet<string>(obj.Methods.Select(m => m.JavascriptName), StringComparer.Ordinal);
+
+                    foreach (var methodInfo in type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.FlattenHierarchy))
+                    {
+                        if (methodInfo.IsSpecialName || Attribute.IsDefined(methodInfo, typeof(JavascriptIgnoreAttribute)))
+                        {
+                            continue;
+                        }
+
+                        var jsMethod = CreateJavaScriptMethod(methodInfo, nameConverter);
+                        // A static placeholder is added only if no instance method with the same
+                        // converted JavaScript name was registered, irrespective of parameter count.
+                        if (methodNames.Add(jsMethod.JavascriptName))
+                        {
+                            // The repository guards reject static placeholders before reaching this delegate.
+                            // Keep it throwing defensively so the static target can never be invoked accidentally.
+                            jsMethod.Function = (o, parameters) => throw new InvalidOperationException(
+                                CreateStaticMethodExceptionMessage(type, methodInfo.Name));
+                            obj.Methods.Add(jsMethod);
+                        }
+                    }
                 }
             }
 
@@ -712,7 +755,7 @@ namespace CefSharp.Internals
                         jsObject.Value = jsProperty.GetValue(obj.Value);
                         jsProperty.JsObject = jsObject;
 
-                        AnalyseObjectForBinding(jsProperty.JsObject, analyseMethods, analyseProperties: true, readPropertyValue: readPropertyValue);
+                        AnalyseObjectForBinding(jsProperty.JsObject, analyseMethods, analyseProperties: true, readPropertyValue, enableStaticMethodDiagnostics);
                     }
                     else if (readPropertyValue)
                     {
@@ -735,6 +778,7 @@ namespace CefSharp.Internals
             jsMethod.ManagedName = methodInfo.Name;
             jsMethod.JavascriptName = nameConverter == null ? methodInfo.Name : nameConverter.ConvertToJavascript(methodInfo);
             jsMethod.Function = methodInfo.Invoke;
+            jsMethod.IsStatic = methodInfo.IsStatic;
             jsMethod.ReturnType = methodInfo.ReturnType;
             jsMethod.ParameterCount = methodInfo.GetParameters().Length;
             jsMethod.Parameters = methodInfo.GetParameters()
@@ -747,6 +791,12 @@ namespace CefSharp.Internals
             jsMethod.HasParamArray = jsMethod.Parameters.LastOrDefault(t => t.IsParamArray) != null;
 
             return jsMethod;
+        }
+
+        private static string CreateStaticMethodExceptionMessage(Type type, string methodName)
+        {
+            return $"Cannot call static .NET method '{type.FullName}.{methodName}' from JavaScript. " +
+                "JavaScript binding supports public instance methods only.";
         }
 
         private JavascriptProperty CreateJavaScriptProperty(PropertyInfo propertyInfo)
