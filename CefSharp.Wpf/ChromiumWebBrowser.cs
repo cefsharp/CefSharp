@@ -5,7 +5,6 @@
 using System;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation.Peers;
@@ -81,10 +80,6 @@ namespace CefSharp.Wpf
         /// </summary>
         private ToolTip toolTip;
         /// <summary>
-        /// The managed cef browser adapter
-        /// </summary>
-        private IBrowserAdapter managedCefBrowserAdapter;
-        /// <summary>
         /// The ignore URI change
         /// </summary>
         private bool ignoreUriChange;
@@ -97,11 +92,6 @@ namespace CefSharp.Wpf
         /// If the Address property is bound after the browser is initialized
         /// </summary>
         private bool initialLoadCalled;
-        /// <summary>
-        /// Has the underlying Cef Browser been created (slightly different to initialized in that
-        /// the browser is initialized in an async fashion)
-        /// </summary>
-        private bool browserCreated;
         /// <summary>
         /// The image that represents this browser instances
         /// </summary>
@@ -178,10 +168,7 @@ namespace CefSharp.Wpf
         /// <value><see langword="true" /> if this instance is disposed; otherwise, <see langword="false" />.</value>
         public bool IsDisposed
         {
-            get
-            {
-                return Interlocked.CompareExchange(ref disposeSignaled, 1, 1) == 1;
-            }
+            get { return controlState.IsDisposed; }
         }
 
         /// <summary>
@@ -198,7 +185,7 @@ namespace CefSharp.Wpf
             get { return browserSettings; }
             set
             {
-                if (browserCreated)
+                if (InternalIsBrowserCreated())
                 {
                     throw new Exception("Browser has already been created. BrowserSettings must be " +
                                         "set before the underlying CEF browser is created.");
@@ -224,7 +211,7 @@ namespace CefSharp.Wpf
             get { return requestContext; }
             set
             {
-                if (browserCreated)
+                if (InternalIsBrowserCreated())
                 {
                     throw new Exception("Browser has already been created. RequestContext must be " +
                                         "set before the underlying CEF browser is created.");
@@ -643,9 +630,7 @@ namespace CefSharp.Wpf
         /// <param name="disposing"><see langword="true" /> to release both managed and unmanaged resources; <see langword="false" /> to release only unmanaged resources.</param>
         protected virtual void Dispose(bool disposing)
         {
-            // Attempt to move the disposeSignaled state from 0 to 1. If successful, we can be assured that
-            // this thread is the first thread to do so, and can safely dispose of the object.
-            if (Interlocked.CompareExchange(ref disposeSignaled, 1, 0) != 0)
+            if (!controlState.TrySetDisposed())
             {
                 return;
             }
@@ -670,9 +655,6 @@ namespace CefSharp.Wpf
         {
             if (disposing)
             {
-                CanExecuteJavascriptInMainFrame = false;
-                Interlocked.Exchange(ref browserInitialized, 0);
-
                 //Stop rendering immediately so later on when we dispose of the
                 //RenderHandler no further OnPaint calls take place
                 //Check browser not null as it's possible to call Dispose before it's created
@@ -688,29 +670,11 @@ namespace CefSharp.Wpf
                 });
 
                 // No longer reference event listeners:
-                ConsoleMessage = null;
-                FrameLoadEnd = null;
-                FrameLoadStart = null;
-                AddressChanged = null;
                 IsBrowserInitializedChanged = null;
-                LoadError = null;
-                LoadingStateChanged = null;
                 Paint = null;
-                StatusMessage = null;
-                TitleChanged = null;
                 VirtualKeyboardRequested = null;
-                JavascriptMessageReceived = null;
 
-                // Release reference to handlers, except LifeSpanHandler which is done after Disposing
-                // ManagedCefBrowserAdapter otherwise the ILifeSpanHandler.DoClose will not be invoked.
-                // We also leave FocusHandler and override with a NoFocusHandler implementation as
-                // it so we can block taking Focus (we're dispoing afterall). Issue #3715
-                FreeHandlersExceptLifeSpanAndFocus();
-
-                FocusHandler = new NoFocusHandler();
-
-                browser = null;
-                BrowserCore = null;
+                FreeCommonResources();
 
                 // In case we accidentally have a reference to the CEF drag data
                 currentDragData?.Dispose();
@@ -752,12 +716,7 @@ namespace CefSharp.Wpf
                     CleanupElement.Unloaded -= OnCleanupElementUnloaded;
                 }
 
-                managedCefBrowserAdapter?.Dispose();
-                managedCefBrowserAdapter = null;
-
-                // LifeSpanHandler is set to null after managedCefBrowserAdapter.Dispose so ILifeSpanHandler.DoClose
-                // is called.
-                LifeSpanHandler = null;
+                FreeBrowserAdapter();
 
                 UnsubscribeInputLanguageChanged();
 
@@ -2024,7 +1983,12 @@ namespace CefSharp.Wpf
         /// <returns>bool to indicate if browser was created. If the browser has already been created then this will return false.</returns>
         protected virtual bool CreateOffscreenBrowser(Size size)
         {
-            if (browserCreated || size.IsEmpty || size.Equals(new Size(0, 0)))
+            if (InternalIsBrowserCreated() || IsDisposed || size.IsEmpty || size.Equals(new Size(0, 0)))
+            {
+                return false;
+            }
+
+            if (!controlState.TrySetBrowserCreated())
             {
                 return false;
             }
@@ -2046,7 +2010,6 @@ namespace CefSharp.Wpf
 
                 browserSettings = null;
             }
-            browserCreated = true;
 
             return true;
         }
@@ -2693,7 +2656,7 @@ namespace CefSharp.Wpf
             //set then the Url set here will be ignored. If we called Load(url) then historically
             //an aborted error would be raised as per https://github.com/cefsharp/CefSharp/issues/2300
             //So we ignore the call for now.
-            else if (browserCreated)
+            else if (InternalIsBrowserCreated())
             {
                 UiThreadRunAsync(() =>
                 {

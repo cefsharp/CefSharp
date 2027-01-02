@@ -6,7 +6,6 @@ using System;
 using System.ComponentModel;
 using System.Drawing;
 using System.Runtime.CompilerServices;
-using System.Threading;
 using System.Windows.Forms;
 using CefSharp.Internals;
 using CefSharp.Web;
@@ -32,10 +31,6 @@ namespace CefSharp.WinForms
         private const uint WS_EX_NOACTIVATE = 0x08000000;
 
         /// <summary>
-        /// The managed cef browser adapter
-        /// </summary>
-        private IBrowserAdapter managedCefBrowserAdapter;
-        /// <summary>
         /// The parent form message interceptor
         /// </summary>
         private ParentFormMessageInterceptor parentFormMessageInterceptor;
@@ -48,11 +43,6 @@ namespace CefSharp.WinForms
         /// A flag that indicates whether or not <see cref="InitializeFieldsAndCefIfRequired"/> has been called.
         /// </summary>
         private bool initialized;
-        /// <summary>
-        /// Has the underlying Cef Browser been created (slightly different to initialized in that
-        /// the browser is initialized in an async fashion)
-        /// </summary>
-        private bool browserCreated;
         /// <summary>
         /// A flag indicating if the <see cref="Address"/> was used when calling CreateBrowser
         /// If false and <see cref="Address"/> contains a non empty string Load will be called
@@ -92,10 +82,7 @@ namespace CefSharp.WinForms
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden), DefaultValue(false)]
         public new bool IsDisposed
         {
-            get
-            {
-                return Interlocked.CompareExchange(ref disposeSignaled, 1, 1) == 1;
-            }
+            get { return controlState.IsDisposed; }
         }
 
         /// <summary>
@@ -113,7 +100,7 @@ namespace CefSharp.WinForms
                 //created, and changing browserSettings then creating a new handle will
                 //give a subtle different user experience if you aren't expecting it we
                 //return null here even though we still have a reference.
-                if (browserCreated)
+                if (InternalIsBrowserCreated())
                 {
                     return null;
                 }
@@ -121,7 +108,7 @@ namespace CefSharp.WinForms
             }
             set
             {
-                if (browserCreated)
+                if (InternalIsBrowserCreated())
                 {
                     throw new Exception("Browser has already been created. BrowserSettings must be " +
                                         "set before the underlying CEF browser is created.");
@@ -150,7 +137,7 @@ namespace CefSharp.WinForms
             get { return requestContext; }
             set
             {
-                if (browserCreated)
+                if (InternalIsBrowserCreated())
                 {
                     throw new Exception("Browser has already been created. RequestContext must be " +
                                         "set before the underlying CEF browser is created.");
@@ -217,16 +204,6 @@ namespace CefSharp.WinForms
         /// binding.</remarks>
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden), DefaultValue(false)]
         public bool CanGoBack { get; private set; }
-        /// <summary>
-        /// A flag that indicates whether the WebBrowser is initialized (true) or not (false).
-        /// </summary>
-        /// <value><c>true</c> if this instance is browser initialized; otherwise, <c>false</c>.</value>
-        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden), DefaultValue(false)]
-        public bool IsBrowserInitialized
-        {
-            get { return InternalIsBrowserInitialized(); }
-        }
-
         /// <summary>
         /// ParentFormMessageInterceptor hooks the Form handle and forwards
         /// the move/active messages to the browser, the default is true
@@ -365,9 +342,7 @@ namespace CefSharp.WinForms
         /// <param name="disposing"><see langword="true" /> to release both managed and unmanaged resources; <see langword="false" /> to release only unmanaged resources.</param>
         protected override void Dispose(bool disposing)
         {
-            // Attempt to move the disposeSignaled state from 0 to 1. If successful, we can be assured that
-            // this thread is the first thread to do so, and can safely dispose of the object.
-            if (Interlocked.CompareExchange(ref disposeSignaled, 1, 0) != 0)
+            if (!controlState.TrySetDisposed())
             {
                 return;
             }
@@ -392,30 +367,8 @@ namespace CefSharp.WinForms
         {
             if (disposing)
             {
-                Interlocked.Exchange(ref browserInitialized, 0);
-                CanExecuteJavascriptInMainFrame = false;
-
                 // Don't maintain a reference to event listeners anylonger:
-                AddressChanged = null;
-                ConsoleMessage = null;
-                FrameLoadEnd = null;
-                FrameLoadStart = null;
-                LoadError = null;
-                LoadingStateChanged = null;
-                StatusMessage = null;
-                TitleChanged = null;
-                JavascriptMessageReceived = null;
-
-                // Release reference to handlers, except LifeSpanHandler which is done after Disposing
-                // ManagedCefBrowserAdapter otherwise the ILifeSpanHandler.DoClose will not be invoked.
-                // We also leave FocusHandler and override with a NoFocusHandler implementation as
-                // it so we can block taking Focus (we're dispoing afterall). Issue #3715
-                FreeHandlersExceptLifeSpanAndFocus();
-
-                FocusHandler = new NoFocusHandler();
-
-                browser = null;
-                BrowserCore = null;
+                FreeCommonResources();
 
                 if (parentFormMessageInterceptor != null)
                 {
@@ -423,11 +376,7 @@ namespace CefSharp.WinForms
                     parentFormMessageInterceptor = null;
                 }
 
-                if (managedCefBrowserAdapter != null)
-                {
-                    managedCefBrowserAdapter.Dispose();
-                    managedCefBrowserAdapter = null;
-                }
+                FreeBrowserAdapter();
 
                 //Dispose of BrowserSettings if we created it, if user created then they're responsible
                 if (browserSettings != null && browserSettings.AutoDispose)
@@ -440,9 +389,6 @@ namespace CefSharp.WinForms
                 parkingControl?.Dispose();
                 parkingControl = null;
 
-                // LifeSpanHandler is set to null after managedCefBrowserAdapter.Dispose so ILifeSpanHandler.DoClose
-                // is called.
-                LifeSpanHandler = null;
             }
 
             Cef.RemoveDisposable(this);
@@ -670,7 +616,12 @@ namespace CefSharp.WinForms
         [MethodImpl(MethodImplOptions.NoInlining)]
         private void CreateBrowser()
         {
-            browserCreated = true;
+            if (IsDisposed)
+            {
+                return;
+            }
+
+            controlState.TrySetBrowserCreated();
 
             if (((IWebBrowserInternal)this).HasParent == false)
             {

@@ -34,16 +34,13 @@ namespace CefSharp.WinForms
         /// </summary>
         private int canExecuteJavascriptInMainFrameChildProcessId;
 
-        /// <summary>
-        /// The browser initialized - boolean represented as 0 (false) and 1(true) as we use Interlocker to increment/reset
-        /// </summary>
-        private int browserInitialized;
+        private readonly ChromiumWebBrowserState controlState = new ChromiumWebBrowserState();
+        private readonly object browserInitializationLock = new object();
 
         /// <summary>
-        /// The value for disposal, if it's 1 (one) then this instance is either disposed
-        /// or in the process of getting disposed
+        /// The managed cef browser adapter
         /// </summary>
-        private int disposeSignaled;
+        private IBrowserAdapter managedCefBrowserAdapter;
 
         /// <summary>
         /// The browser
@@ -59,6 +56,20 @@ namespace CefSharp.WinForms
         /// Initial browser load action
         /// </summary>
         private Action<bool?, CefErrorCode?> initialLoadAction;
+
+#if !WPF
+        /// <summary>
+        /// A flag that indicates whether the WebBrowser is initialized (true) or not (false).
+        /// </summary>
+        /// <value><c>true</c> if this instance is browser initialized; otherwise, <c>false</c>.</value>
+#if WINFORMS
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden), DefaultValue(false)]
+#endif
+        public bool IsBrowserInitialized
+        {
+            get { return controlState.IsBrowserInitialized; }
+        }
+#endif
 
         /// <summary>
         /// Get access to the core <see cref="IBrowser"/> instance.
@@ -326,7 +337,20 @@ namespace CefSharp.WinForms
         /// Gets or sets a value indicating whether this instance has parent.
         /// </summary>
         /// <value><c>true</c> if this instance has parent; otherwise, <c>false</c>.</value>
-        bool IWebBrowserInternal.HasParent { get; set; }
+        private bool hasParent;
+        bool IWebBrowserInternal.HasParent
+        {
+            get { return hasParent; }
+            set
+            {
+                hasParent = value;
+
+                if (value)
+                {
+                    controlState.TrySetBrowserCreated();
+                }
+            }
+        }
 
         /// <summary>
         /// Used by CefSharp.Puppeteer to associate a single DevToolsContext with a ChromiumWebBrowser instance.
@@ -344,15 +368,34 @@ namespace CefSharp.WinForms
 
         void IWebBrowserInternal.OnAfterBrowserCreated(IBrowser browser)
         {
-            if (IsDisposed || browser.IsDisposed)
+            lock (browserInitializationLock)
+            {
+                if (!controlState.IsBrowserCreationPending || browser.IsDisposed)
+                {
+                    return;
+                }
+
+                this.browser = browser;
+                BrowserCore = browser;
+                initialLoadAction = InitialLoad;
+
+                if (!controlState.TrySetBrowserInitialized())
+                {
+                    if (controlState.IsDisposed)
+                    {
+                        this.browser = null;
+                        BrowserCore = null;
+                        initialLoadAction = null;
+                    }
+
+                    return;
+                }
+            }
+
+            if (controlState.IsDisposed)
             {
                 return;
             }
-
-            this.browser = browser;
-            BrowserCore = browser;
-            initialLoadAction = InitialLoad;
-            Interlocked.Exchange(ref browserInitialized, 1);
 
             OnAfterBrowserCreated(browser);
         }
@@ -517,6 +560,38 @@ namespace CefSharp.WinForms
             this.FreeDevToolsContext();
         }
 
+        private void FreeCommonResources()
+        {
+            CanExecuteJavascriptInMainFrame = false;
+
+            AddressChanged = null;
+            ConsoleMessage = null;
+            FrameLoadEnd = null;
+            FrameLoadStart = null;
+            JavascriptMessageReceived = null;
+            LoadError = null;
+            LoadingStateChanged = null;
+            StatusMessage = null;
+            TitleChanged = null;
+
+            FreeHandlersExceptLifeSpanAndFocus();
+
+            FocusHandler = new NoFocusHandler();
+
+            browser = null;
+            BrowserCore = null;
+        }
+
+        private void FreeBrowserAdapter()
+        {
+            managedCefBrowserAdapter?.Dispose();
+            managedCefBrowserAdapter = null;
+
+            // LifeSpanHandler is set to null after ManagedCefBrowserAdapter.Dispose
+            // so ILifeSpanHandler.DoClose is called.
+            LifeSpanHandler = null;
+        }
+
         private static void InitializeCefInternal()
         {
             if (Cef.IsInitialized == null)
@@ -539,9 +614,12 @@ namespace CefSharp.WinForms
         /// <returns>true if browser is initialized</returns>
         private bool InternalIsBrowserInitialized()
         {
-            // Use CompareExchange to read the current value - if disposeCount is 1, we set it to 1, effectively a no-op
-            // Volatile.Read would likely use a memory barrier which I believe is unnecessary in this scenario
-            return Interlocked.CompareExchange(ref browserInitialized, 0, 0) == 1;
+            return controlState.IsBrowserInitialized;
+        }
+
+        private bool InternalIsBrowserCreated()
+        {
+            return controlState.IsBrowserCreated;
         }
 
         /// <summary>

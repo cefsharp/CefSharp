@@ -32,6 +32,7 @@
     <Compile Remove="Internals\Json\JsonEnumConverter.cs" />
     <Compile Remove="Internals\Json\JsonEnumConverterFactory.cs" />
     <Compile Remove="Internals\Partial\ChromiumWebBrowser.Partial.cs" />
+    <Compile Remove="Internals\Partial\ChromiumWebBrowserState.cs" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="bin.netcore\**" />
