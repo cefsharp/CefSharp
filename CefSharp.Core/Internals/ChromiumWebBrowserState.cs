@@ -6,9 +6,9 @@ using System.Threading;
 
 namespace CefSharp.Internals
 {
-    internal sealed class ChromiumWebBrowserState
+    public sealed class ChromiumWebBrowserState
     {
-        internal enum ControlState
+        public enum ControlState
         {
             Initial = 0,
             BrowserCreated = 1,
@@ -18,12 +18,12 @@ namespace CefSharp.Internals
 
         private int state;
 
-        internal ControlState State
+        public ControlState State
         {
             get { return (ControlState)Interlocked.CompareExchange(ref state, (int)ControlState.Initial, (int)ControlState.Initial); }
         }
 
-        internal bool IsBrowserCreated
+        public bool IsBrowserCreated
         {
             get
             {
@@ -33,32 +33,32 @@ namespace CefSharp.Internals
             }
         }
 
-        internal bool IsBrowserCreationPending
+        public bool IsBrowserCreationPending
         {
             get { return State == ControlState.BrowserCreated; }
         }
 
-        internal bool IsBrowserInitialized
+        public bool IsBrowserInitialized
         {
             get { return State == ControlState.BrowserInitialized; }
         }
 
-        internal bool IsDisposed
+        public bool IsDisposed
         {
             get { return State == ControlState.Disposed; }
         }
 
-        internal bool TrySetBrowserCreated()
+        public bool TrySetBrowserCreated()
         {
             return Interlocked.CompareExchange(ref state, (int)ControlState.BrowserCreated, (int)ControlState.Initial) == (int)ControlState.Initial;
         }
 
-        internal bool TrySetBrowserInitialized()
+        public bool TrySetBrowserInitialized()
         {
             return Interlocked.CompareExchange(ref state, (int)ControlState.BrowserInitialized, (int)ControlState.BrowserCreated) == (int)ControlState.BrowserCreated;
         }
 
-        internal bool TrySetDisposed()
+        public bool TrySetDisposed()
         {
             return Interlocked.Exchange(ref state, (int)ControlState.Disposed) != (int)ControlState.Disposed;
         }
