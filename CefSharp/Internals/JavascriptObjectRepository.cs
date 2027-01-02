@@ -706,6 +706,8 @@ namespace CefSharp.Internals
 
                 if (enableStaticMethodDiagnostics)
                 {
+                    // JavaScript dispatches by name, not .NET overload signature. Seed the set with
+                    // instance methods so an instance method always wins a static/instance name collision.
                     var methodNames = new HashSet<string>(obj.Methods.Select(m => m.JavascriptName), StringComparer.Ordinal);
 
                     foreach (var methodInfo in type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.FlattenHierarchy))
@@ -716,6 +718,8 @@ namespace CefSharp.Internals
                         }
 
                         var jsMethod = CreateJavaScriptMethod(methodInfo, nameConverter);
+                        // A static placeholder is added only if no instance method with the same
+                        // converted JavaScript name was registered, irrespective of parameter count.
                         if (methodNames.Add(jsMethod.JavascriptName))
                         {
                             // The repository guards reject static placeholders before reaching this delegate.
