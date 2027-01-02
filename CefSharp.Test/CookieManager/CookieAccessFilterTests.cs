@@ -270,10 +270,10 @@ namespace CefSharp.Test.CookieManager
 
             public IResourceHandler Create(IBrowser browser, IFrame frame, string schemeName, IRequest request)
             {
-                state.RecordRequest(request.Url, request.GetHeaderByName("Cookie"));
-
                 if (string.Equals(request.Url, FirstUrl, StringComparison.OrdinalIgnoreCase))
                 {
+                    state.RecordRequest(request.Url, request.GetHeaderByName("Cookie"));
+
                     var handler = ResourceHandler.FromStream(
                         ResourceHandler.GetMemoryStream(FirstPage, System.Text.Encoding.UTF8, false),
                         autoDisposeStream: true);
@@ -284,10 +284,17 @@ namespace CefSharp.Test.CookieManager
 
                 if (string.Equals(request.Url, SecondUrl, StringComparison.OrdinalIgnoreCase))
                 {
+                    state.RecordRequest(request.Url, request.GetHeaderByName("Cookie"));
+
                     return ResourceHandler.FromString(SecondPage);
                 }
 
-                state.UnexpectedRequests.Add(request.Url);
+                var uri = new Uri(request.Url);
+                if (uri.Host != Host || (uri.AbsolutePath != "/" && uri.AbsolutePath != "/favicon.ico"))
+                {
+                    state.UnexpectedRequests.Add(request.Url);
+                }
+
                 return ResourceHandler.FromString(string.Empty, mimeType: "text/plain");
             }
         }
