@@ -49,6 +49,15 @@ namespace CefSharp.OffScreen
         private float deviceScaleFactor = 1.0f;
 
         /// <summary>
+        /// Gets a value indicating whether this instance is disposed.
+        /// </summary>
+        /// <value><see langword="true" /> if this instance is disposed; otherwise, <see langword="false" />.</value>
+        public bool IsDisposed
+        {
+            get { return controlState.IsDisposed; }
+        }
+
+        /// <summary>
         /// A flag that indicates whether the control is currently loading one or more web pages (true) or not (false).
         /// </summary>
         /// <value><c>true</c> if this instance is loading; otherwise, <c>false</c>.</value>

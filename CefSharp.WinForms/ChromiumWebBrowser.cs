@@ -76,6 +76,16 @@ namespace CefSharp.WinForms
         private bool initialFocus;
 
         /// <summary>
+        /// Gets a value indicating whether this instance is disposed.
+        /// </summary>
+        /// <value><see langword="true" /> if this instance is disposed; otherwise, <see langword="false" />.</value>
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden), DefaultValue(false)]
+        public new bool IsDisposed
+        {
+            get { return controlState.IsDisposed; }
+        }
+
+        /// <summary>
         /// Gets or sets the browser settings.
         /// </summary>
         /// <value>The browser settings.</value>

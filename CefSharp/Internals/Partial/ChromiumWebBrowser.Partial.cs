@@ -57,20 +57,6 @@ namespace CefSharp.WinForms
         /// </summary>
         private Action<bool?, CefErrorCode?> initialLoadAction;
 
-        /// <summary>
-        /// Gets a value indicating whether this instance is disposed.
-        /// </summary>
-        /// <value><see langword="true" /> if this instance is disposed; otherwise, <see langword="false" />.</value>
-#if WINFORMS
-        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden), DefaultValue(false)]
-        public new bool IsDisposed
-#else
-        public bool IsDisposed
-#endif
-        {
-            get { return controlState.IsDisposed; }
-        }
-
 #if !WPF
         /// <summary>
         /// A flag that indicates whether the WebBrowser is initialized (true) or not (false).

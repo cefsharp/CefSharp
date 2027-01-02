@@ -163,6 +163,15 @@ namespace CefSharp.Wpf
         public int ResizeHackDelayInMs { get; set; } = 50;
 
         /// <summary>
+        /// Gets a value indicating whether this instance is disposed.
+        /// </summary>
+        /// <value><see langword="true" /> if this instance is disposed; otherwise, <see langword="false" />.</value>
+        public bool IsDisposed
+        {
+            get { return controlState.IsDisposed; }
+        }
+
+        /// <summary>
         /// WPF Keyboard Handled forwards key events to the underlying browser
         /// </summary>
         public IWpfKeyboardHandler WpfKeyboardHandler { get; set; }
